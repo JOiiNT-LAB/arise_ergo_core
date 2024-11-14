@@ -1,0 +1,28 @@
+from setuptools import find_packages, setup
+
+package_name = 'ergo_pkg_py'
+
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=find_packages(exclude=['test']),  # Automatically find your Python packages (excluding 'test')
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),  # Register your package
+        ('share/' + package_name, ['package.xml']),  # Ensure package.xml is installed
+    ],
+    install_requires=['setuptools'],  # Ensure setuptools is available
+    zip_safe=True,
+    maintainer='arise',
+    maintainer_email='mario.corsanici@gmail.com',
+    description='Ergo data processing for RULA score calculation',  # Replace TODO with actual description
+    license='Apache-2.0',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',  # First entry point
+            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',  # Second entry point (fixed name)
+            'ergo_data_pub = ergo_pkg_py.ergo_data_pub:main',  # Second entry point (fixed name)
+        ],
+    },
+)
