@@ -4,9 +4,25 @@ import numpy as np
 from rclpy.node import Node
 from lib import ergo_lib as erg
 from jntlb_fwk_msgs.msg import ErgoData
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException
 
+def tf_diff(tf1, tf2):
+    """
+    Sottrae le posizioni (translations) di due oggetti Transform
+    e restituisce un oggetto Vector3 contenente la differenza.
+    """
+    result = Vector3()
+    result.x = tf2.translation.x - tf1.translation.x
+    result.y = tf2.translation.y - tf1.translation.y
+    result.z = tf2.translation.z - tf1.translation.z
+
+    return result
+
+def tf_position_to_numpy(tf):
+    translation = np.array([tf.translation.x, tf.translation.y, tf.translation.z])
+    rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
+    return translation
 
 class HumanTFListener(Node):
 
@@ -41,49 +57,53 @@ class HumanTFListener(Node):
         ]
 
         # Dizionario per memorizzare le posizioni
-        self.positions = {frame: None for frame in self.frames}
+        self.positions = {frame: np.zeros(3) for frame in self.frames} 
         self.ergo_data_msg = ErgoData()
+        self.last_pelvis = 0.0
 
     def timer_callback(self):
         for frame in self.frames:
             try:
                 # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
-                transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
+                transform = self.tf_buffer.lookup_transform("body_default", "head_default", rclpy.time.Time())
                 # position = transform.transform.translation
-                self.positions[frame] = transform.transform.translation
-                self.get_logger().info(f"Frame {frame}: Position {self.positions[frame]}")
+                self.positions[frame] = tf_position_to_numpy(transform.transform)
+                # self.get_logger().info(f"Frame {frame}: Position {self.positions[frame]}")
+
             except TransformException as ex:
                 self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
+
+
 
 def compute_ergonomic_angles(self):
 
     # Calculate the normals to the human body axes
-    nSagittal = self.positions["ShoulderRight"] - self.positions["ShoulderLeft"]
-    nTransverse = self.positions["SpineChest"] - self.positions["Pelvis"]
+    nSagittal = tf_diff(self.positions["ShoulderRight"] - self.positions["ShoulderLeft"])
+    nTransverse = tf_diff(self.positions["SpineChest"] - self.positions["Pelvis"])
     nFrontal = np.cross(nSagittal, nTransverse)  
 
     # Calculate vectors between joints
-    vPelvisSpineChest = self.positions["Neck"] - self.positions["Pelvis"]
-    vNeckHead = self.positions["Head"] - self.positions["Neck"]
-    vNeckShoulderRight = self.positions["ShoulderRight"] - self.positions["Neck"]
-    vShoulderRightElbowRight = self.positions["ElbowRight"] - self.positions["ShoulderRight"]
-    vElbowRightWristRight = self.positions["HandRight"] - self.positions["ElbowRight"]
-    vNeckShoulderLeft = self.positions["ShoulderLeft"] - self.positions["Neck"]
-    vShoulderLeftElbowLeft = self.positions["ElbowLeft"] - self.positions["ShoulderLeft"]
-    vElbowLeftWristLeft = self.positions["WristLeft"] - self.positions["ElbowLeft"]
-    vWristRightHandRight = self.positions["HandRight"] - self.positions["WristRight"]
-    vWristLeftHandLeft = self.positions["HandLeft"] - self.positions["WristLeft"]
-    vShoulderRightShoulderLeft = self.positions["ShoulderLeft"] - self.positions["ShoulderRight"]
-    vShoulderLeftShoulderRight = self.positions["ShoulderRight"] - self.positions["ShoulderLeft"]
-    vHipLeftHipRight = self.positions["HipRight"] - self.positions["HipLeft"]
-    vShoulderRightWristRight = self.positions["WristRight"] - self.positions["ShoulderRight"]
-    vShoulderLeftWristLeft = self.positions["WristLeft"] - self.positions["ShoulderLeft"]
-    vNeckWristRight = self.positions["WristRight"] - self.positions["Neck"]
-    vNeckWristLeft = self.positions["WristLeft"] - self.positions["Neck"]
-    vHipKneeRight = self.positions["HipRight"] - self.positions["KneeRight"]
-    vHipKneeLeft = self.positions["HipLeft"] - self.positions["KneeLeft"]
-    vKneeAnkleRight = self.positions["KneeRight"] - self.positions["AnkleRight"]
-    vKneeAnkleLeft = self.positions["KneeLeft"] - self.positions["AnkleLeft"]
+    vPelvisSpineChest = tf_diff(self.positions["Neck"] - self.positions["Pelvis"])
+    vNeckHead = tf_diff(self.positions["Head"] - self.positions["Neck"])
+    vNeckShoulderRight = tf_diff(self.positions["ShoulderRight"] - self.positions["Neck"])
+    vShoulderRightElbowRight = tf_diff(self.positions["ElbowRight"] - self.positions["ShoulderRight"])
+    vElbowRightWristRight = tf_diff(self.positions["HandRight"] - self.positions["ElbowRight"])
+    vNeckShoulderLeft = tf_diff(self.positions["ShoulderLeft"] - self.positions["Neck"])
+    vShoulderLeftElbowLeft = tf_diff(self.positions["ElbowLeft"] - self.positions["ShoulderLeft"])
+    vElbowLeftWristLeft = tf_diff(self.positions["WristLeft"] - self.positions["ElbowLeft"])
+    vWristRightHandRight = tf_diff(self.positions["HandRight"] - self.positions["WristRight"])
+    vWristLeftHandLeft = tf_diff(self.positions["HandLeft"] - self.positions["WristLeft"])
+    vShoulderRightShoulderLeft = tf_diff(self.positions["ShoulderLeft"] - self.positions["ShoulderRight"])
+    vShoulderLeftShoulderRight = tf_diff(self.positions["ShoulderRight"] - self.positions["ShoulderLeft"])
+    vHipLeftHipRight = tf_diff(self.positions["HipRight"] - self.positions["HipLeft"])
+    vShoulderRightWristRight = tf_diff(self.positions["WristRight"] - self.positions["ShoulderRight"])
+    vShoulderLeftWristLeft = tf_diff(self.positions["WristLeft"] - self.positions["ShoulderLeft"])
+    vNeckWristRight = tf_diff(self.positions["WristRight"] - self.positions["Neck"])
+    vNeckWristLeft = tf_diff(self.positions["WristLeft"] - self.positions["Neck"])
+    vHipKneeRight = tf_diff(self.positions["HipRight"] - self.positions["KneeRight"])
+    vHipKneeLeft = tf_diff(self.positions["HipLeft"] - self.positions["KneeLeft"])
+    vKneeAnkleRight = tf_diff(self.positions["KneeRight"] - self.positions["AnkleRight"])
+    vKneeAnkleLeft = tf_diff(self.positions["KneeLeft"] - self.positions["AnkleLeft"])
 
     # Upper arm
     self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
@@ -127,7 +147,6 @@ def compute_ergonomic_angles(self):
         erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
     )
 
-
     # Wrist position
     self.ergo_data_msg.left_wrist_angle = erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
     self.ergo_data_msg.right_wrist_angle = erg.angle(vWristRightHandRight, vElbowRightWristRight)
@@ -161,11 +180,11 @@ def compute_ergonomic_angles(self):
     self.ergo_data_msg.external_load = 0
 
     # velocit� hip joint per valutare se si � in movimento o si � fermi
-    PelvisDiff = self.positions["Pelvis"] - PelvisPrecedente
+    PelvisDiff = tf_diff(self.positions["Pelvis"] - self.last_pelvis)
 
     # Pelvis speed
     self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
-    PelvisPrecedente = self.positions["Pelvis"]
+    self.last_pelvis = self.positions["Pelvis"]
 
 def main():
     rclpy.init()

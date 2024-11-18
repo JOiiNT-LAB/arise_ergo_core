@@ -23,9 +23,10 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',  # First entry point
-            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',  # Second entry point (fixed name)
-            'ergo_data_pub = ergo_pkg_py.ergo_data_pub:main',  # Additional entry point
+            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',  
+            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',  
+            'ergo_data_pub = ergo_pkg_py.ergo_data_pub:main',  
+            'test_diff = ergo_pkg_py.test_diff_node:main',  
         ],
     },
 )
