@@ -7,7 +7,7 @@ from jntlb_fwk_msgs.msg import ErgoData
 from geometry_msgs.msg import TransformStamped
 from tf2_ros import Buffer, TransformListener, TransformException
 
-asd
+
 class HumanTFListener(Node):
 
     def __init__(self):
@@ -86,83 +86,85 @@ def compute_ergonomic_angles(self):
     vKneeAnkleLeft = self.positions["KneeLeft"] - self.positions["AnkleLeft"]
 
     # Upper arm
-    leftArmAngle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
-    rightArmAngle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
+    self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
+    self.ergo_data_msg.right_arm_angle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
 
     # Upper arm abduction
-    rightArmAbductionAngle = erg.angle(
-        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
         vShoulderRightShoulderLeft
     )
-    leftArmAbductionAngle = erg.angle(
-        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
         vShoulderRightShoulderLeft
     )
 
     # Shoulder raised
-    rightShoulderAngle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
-    leftShoulderAngle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
+    self.ergo_data_msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
+    self.ergo_data_msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
 
     # Lower arm position
-    rightElbowAngle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
-    leftElbowAngle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
+    self.ergo_data_msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
+    self.ergo_data_msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
 
     # IF ARM IS WORKING ACROSS MIDLINE OR OUT TO SIDE OF BODY
     #Per vedere se sto lavorando 'out of the body' calcolo vettore spalla-polso, lo proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
     #Per vedere se sono oltre la linea mediana del corpo calcolo vettore spineshoulder - polso, proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
-    rightArmOutlineAngle = erg.angle(
-        erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
-        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
-    )
-    rightArmMidlineAngle = erg.angle(
-        erg.project_vector_on_plane(vNeckWristRight, nTransverse),
-        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
-    )
-    leftArmOutlineAngle = erg.angle(
+    self.ergo_data_msg.left_arm_outline_angle = erg.angle(
         erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
         erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
     )
-    leftArmMidlineAngle = erg.angle(
+    self.ergo_data_msg.left_arm_midline_angle = erg.angle(
         erg.project_vector_on_plane(vNeckWristLeft, nTransverse),
         erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
     )
+    self.ergo_data_msg.right_arm_outline_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
+        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+    )
+    self.ergo_data_msg.right_arm_midline_angle = erg.angle(
+        erg.project_vector_on_plane(vNeckWristRight, nTransverse),
+        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+    )
+
 
     # Wrist position
-    rightWristAngle = erg.angle(vWristRightHandRight, vElbowRightWristRight)
-    leftWristAngle = erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
+    self.ergo_data_msg.left_wrist_angle = erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
+    self.ergo_data_msg.right_wrist_angle = erg.angle(vWristRightHandRight, vElbowRightWristRight)
 
     # Neck position
-    neckAngle = erg.angle(vPelvisSpineChest, vNeckHead)
-    neckFrontalAngle = erg.angle(vNeckHead, nFrontal)
-    neckBendingAngle = erg.angle(
+    self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead)
+    self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal)
+    self.ergo_data_msg.neck_bending_angle = erg.angle(
         erg.project_vector_on_plane(vNeckHead, nSagittal),
         vNeckHead
     )
 
     # Trunk position
     nFloor = np.array([0, 1, 0])
-    trunkAngle = erg.angle(vPelvisSpineChest, nFloor)
-    trunkBendingAngle = erg.angle(vShoulderRightShoulderLeft, nFloor)
-    trunkTwistingAngle = erg.angle(
+    self.ergo_data_msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
+    self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
+    self.ergo_data_msg.trunk_twisting_angle = erg.angle(
         erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
         erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
     )
 
     # Leg positioin
-    rightLegAngle = erg.angle(vPelvisSpineChest, vHipKneeRight)
-    leftLegAngle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
+    self.ergo_data_msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
+    self.ergo_data_msg.right_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeRight)
 
     # Knee angle
-    rightKneeAngle = erg.angle(vHipKneeRight, vKneeAnkleRight)
-    leftKneeAngle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
+    self.ergo_data_msg.left_knee_angle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
+    self.ergo_data_msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
 
     # No load
-    externalLoad = 0
+    self.ergo_data_msg.external_load = 0
 
     # velocit� hip joint per valutare se si � in movimento o si � fermi
     PelvisDiff = self.positions["Pelvis"] - PelvisPrecedente
 
-    pelvisSpeed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
+    # Pelvis speed
+    self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
     PelvisPrecedente = self.positions["Pelvis"]
 
 def main():
