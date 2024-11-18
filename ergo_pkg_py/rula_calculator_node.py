@@ -1,5 +1,5 @@
 import rclpy
-from . import rula_lib
+from lib import rula_lib as rl
 from rclpy.node import Node
 from jntlb_fwk_msgs.msg import ErgoData,RULAScore  # Import the ErgoData message
 
@@ -12,7 +12,7 @@ class RulaCalculator(Node):
         # Create a subscriber for the ErgoData message
         self.subscription = self.create_subscription(
             ErgoData,  # Message type
-            'ergo_data_topic',  # Topic name (make sure this is the correct topic)
+            'ergo_data',  # Topic name (make sure this is the correct topic)
             self.ergo_data_callback,  # The callback function to call when a message arrives
             10  # Queue size
         )
@@ -32,7 +32,7 @@ class RulaCalculator(Node):
         self.get_logger().info(f'Received ErgoData: {msg}')  # Log the received message
 
         self.rula_score_msg = rl.compute_score(msg)
-        print_rula_score()
+        # self.print_rula_score()
 
         self.rula_score_pub.publish(self.rula_score_msg)
 

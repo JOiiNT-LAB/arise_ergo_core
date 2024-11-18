@@ -7,41 +7,8 @@ using UnityEngine.UI;
 
 public class ErgoDataCalculator : MonoBehaviour
 {
-    public double[] ErgoDataValues;
-
-    public GameObject Pelvis;
-    public GameObject SpineChest;
-    public GameObject Neck;
-    public GameObject Head;
-    public GameObject ShoulderRight;
-    public GameObject ShoulderLeft;
-    public GameObject ElbowRight;
-    public GameObject ElbowLeft;
-    public GameObject WristRight;
-    public GameObject WristLeft;
-    public GameObject HandRight;
-    public GameObject HandLeft;
-    public GameObject HipRight;
-    public GameObject HipLeft;
-    public GameObject KneeRight;
-    public GameObject KneeLeft;
-    public GameObject AnkleRight;
-    public GameObject AnkleLeft;
-
-    private Vector3 PelvisPrecedente;
-
-    public void Start()
-    {
-        ErgoDataValues = new double[26];
-    }
-    public void Update()
-    {
-        ErgoDataCalculatorMio();
-    }
-
     public void ErgoDataCalculatorMio()
     {
-        var nFloor = new Vector3(0, 1, 0);
 
         // Calculate the normals to the human body axes
         var nSagittal = ShoulderRight.transform.position - ShoulderLeft.transform.position;
@@ -126,6 +93,7 @@ public class ErgoDataCalculator : MonoBehaviour
         );
 
         // Trunk position
+        var nFloor = new Vector3(0, 1, 0);
         var trunkAngle = Angle(vPelvisSpineChest, nFloor);
         var trunkBendingAngle = Angle(vShoulderRightShoulderLeft, nFloor);
         var trunkTwistingAngle = Angle(
@@ -144,7 +112,7 @@ public class ErgoDataCalculator : MonoBehaviour
         // No load
         var externalLoad = 0;
 
-        // velocità hip joint per valutare se si è in movimento o si è fermi
+        // velocitï¿½ hip joint per valutare se si ï¿½ in movimento o si ï¿½ fermi
         var PelvisDiff = Pelvis.transform.position - PelvisPrecedente;
 
         var pelvisSpeed = Math.Sqrt(Math.Pow(PelvisDiff[0] * 1000, 2) + Math.Pow(PelvisDiff[2] * 1000, 2));
@@ -179,14 +147,5 @@ public class ErgoDataCalculator : MonoBehaviour
 
     }
 
-    private static Vector3 ProjectVectorOnPlane(Vector3 nPlane, Vector3 v) // v è il vettore da proiettare, nPlane è la normale al piano
-    {
-        // https://www.maplesoft.com/support/help/maple/view.aspx?path=MathApps%2FProjectionOfVectorOntoPlane
-        return v - Vector3.Dot(v, nPlane) / nPlane.sqrMagnitude * nPlane;
-        //return v - Vector3.Dot(v, nPlane) / nPlane.LengthSquared() * nPlane;
-    }
-    private static double Angle(Vector3 v, Vector3 u)
-    {
-        return Math.Acos(Vector3.Dot(v, u) / (v.magnitude * u.magnitude)) * 180 / Math.PI;
-    }
+
 }

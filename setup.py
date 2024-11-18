@@ -5,7 +5,10 @@ package_name = 'ergo_pkg_py'
 setup(
     name=package_name,
     version='0.0.0',
-    packages=find_packages(exclude=['test']),  # Automatically find your Python packages (excluding 'test')
+    packages=find_packages(include=['ergo_pkg_py', 'lib', 'lib.*']),  # Include 'lib' e suoi sotto-moduli
+    package_dir={
+        'lib': 'lib',  # Specifica che "lib" è un pacchetto
+    },
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),  # Register your package
@@ -22,7 +25,7 @@ setup(
         'console_scripts': [
             'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',  # First entry point
             'rula_calculator = ergo_pkg_py.rula_calculator_node:main',  # Second entry point (fixed name)
-            'ergo_data_pub = ergo_pkg_py.ergo_data_pub:main',  # Second entry point (fixed name)
+            'ergo_data_pub = ergo_pkg_py.ergo_data_pub:main',  # Additional entry point
         ],
     },
 )

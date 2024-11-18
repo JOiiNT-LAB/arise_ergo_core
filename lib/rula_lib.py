@@ -137,18 +137,19 @@ def compute_score(ergo_msg):
     neck_trunk_leg_score = posture_score_b + muscle_use_score # + forceLoadScore;
 
     # SCORING
-    rula_score = TABLE_C[min(wrist_arm_score, 8) - 1][min(neck_trunk_leg_score, 7) - 1]
+    rula_score = int(TABLE_C[min(wrist_arm_score, 8) - 1][min(neck_trunk_leg_score, 7) - 1])
+
 
     rs_msg.full             = rula_score
     rs_msg.upper_arm        = upper_arm_score
     rs_msg.lower_arm        = lower_arm_score
     rs_msg.wrist            = wrist_score
-    rs_msg.wrist_arm        = wrist_arm_score
+    rs_msg.wrist_arm        = int(wrist_arm_score)
     rs_msg.wrist_twist      = wrist_twist_score
     rs_msg.neck             = neck_score
     rs_msg.trunk            = trunk_score
     rs_msg.leg              = leg_score
-    rs_msg.neck_trunk_leg   = neck_trunk_leg_score 
+    rs_msg.neck_trunk_leg   = int(neck_trunk_leg_score) 
     rs_msg.left_upper_arm   = left_upper_arm_score
     rs_msg.right_upper_arm  = right_upper_arm_score
     rs_msg.left_lower_arm   = left_lower_arm_score

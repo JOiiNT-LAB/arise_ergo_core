@@ -9,10 +9,10 @@ class ErgoAnglesPublisher(Node):
         super().__init__('ergo_angles_publisher')
         
         # Create a publisher for the ErgoData message
-        self.publisher_ = self.create_publisher(ErgoData, 'ergo_angles_topic', 10)
+        self.publisher_ = self.create_publisher(ErgoData, 'ergo_data', 10)
         
         # Timer to publish messages at a regular interval (1 Hz)
-        timer_period = 1.0  # seconds
+        timer_period = 0.01  # seconds
         self.timer = self.create_timer(timer_period, self.publish_angles)
         
         # Initialize the message instance
