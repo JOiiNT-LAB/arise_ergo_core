@@ -21,7 +21,7 @@ def tf_diff(tf1, tf2):
 
 def tf_position_to_numpy(tf):
     translation = np.array([tf.translation.x, tf.translation.y, tf.translation.z])
-    rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
+    # rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
     return translation
 
 class ErgoDataCalculator(Node):
@@ -77,13 +77,16 @@ class ErgoDataCalculator(Node):
         self.ergo_data_pub.publish(self.ergo_data_msg)
 
     def compute_ergonomic_angles(self):
-
-        print("AO")
         # Calculate the normals to the human body axes
         nSagittal = (self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
         nTransverse = (self.positions["torso_default"] - self.positions["waist_default"])
         nFrontal = np.cross(nSagittal, nTransverse)  
 
+
+        print("nSagittal: " + nSagittal)
+        print("nTransverse: " + nTransverse)
+        print("nFrontal: " + nFrontal)
+        
         # Calculate vectors between joints
         vPelvisSpineChest = (self.positions["torso_default"] - self.positions["waist_default"])
         vNeckHead = (self.positions["head_default"] - self.positions["torso_default"])
