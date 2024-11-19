@@ -183,7 +183,7 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
 
         # No load
-        self.ergo_data_msg.external_load = 0
+        self.ergo_data_msg.external_load = 0.0
 
         # velocit� hip joint per valutare se si � in movimento o si � fermi
         PelvisDiff = (self.positions["waist_default"] - self.last_pelvis)
