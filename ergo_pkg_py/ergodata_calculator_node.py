@@ -80,35 +80,35 @@ class ErgoDataCalculator(Node):
 
         print("AO")
         # Calculate the normals to the human body axes
-        nSagittal = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
-        nTransverse = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
+        nSagittal = tf_diff(self.positions["r_shoulder_default"], self.positions["l_shoulder_default"])
+        nTransverse = tf_diff(self.positions["torso_default"], self.positions["waist_default"])
         nFrontal = np.cross(nSagittal, nTransverse)  
 
         # Calculate vectors between joints
-        vPelvisSpineChest = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
-        vNeckHead = tf_diff(self.positions["head_default"] - self.positions["torso_default"])
-        vNeckShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["torso_default"])
-        vShoulderRightElbowRight = tf_diff(self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
-        vElbowRightWristRight = tf_diff(self.positions["HandRight"] - self.positions["r_elbow_default"])
-        vNeckShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["torso_default"])
-        vShoulderLeftElbowLeft = tf_diff(self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
-        vElbowLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
+        vPelvisSpineChest = tf_diff(self.positions["torso_default"], self.positions["waist_default"])
+        vNeckHead = tf_diff(self.positions["head_default"], self.positions["torso_default"])
+        vNeckShoulderRight = tf_diff(self.positions["r_shoulder_default"], self.positions["torso_default"])
+        vShoulderRightElbowRight = tf_diff(self.positions["r_elbow_default"], self.positions["r_shoulder_default"])
+        vElbowRightWristRight = tf_diff(self.positions["HandRight"], self.positions["r_elbow_default"])
+        vNeckShoulderLeft = tf_diff(self.positions["l_shoulder_default"], self.positions["torso_default"])
+        vShoulderLeftElbowLeft = tf_diff(self.positions["l_elbow_default"], self.positions["l_shoulder_default"])
+        vElbowLeftWristLeft = tf_diff(self.positions["l_wrist_default"], self.positions["l_elbow_default"])
 
         # Missing 
-        # vWristRightHandRight = tf_diff(self.positions["HandRight"] - self.positions["r_wrist_default"])
-        # vWristLeftHandLeft = tf_diff(self.positions["HandLeft"] - self.positions["l_wrist_default"])
+        # vWristRightHandRight = tf_diff(self.positions["HandRight"], self.positions["r_wrist_default"])
+        # vWristLeftHandLeft = tf_diff(self.positions["HandLeft"], self.positions["l_wrist_default"])
         
-        vShoulderRightShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
-        vShoulderLeftShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
-        vHipLeftHipRight = tf_diff(self.positions["r_hip_default"] - self.positions["l_hip_default"])
-        vShoulderRightWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["r_shoulder_default"])
-        vShoulderLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_shoulder_default"])
-        vNeckWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["torso_default"])
-        vNeckWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["torso_default"])
-        vHipKneeRight = tf_diff(self.positions["r_hip_default"] - self.positions["r_knee_default"])
-        vHipKneeLeft = tf_diff(self.positions["l_hip_default"] - self.positions["l_knee_default"])
-        vKneeAnkleRight = tf_diff(self.positions["r_knee_default"] - self.positions["r_ankle_default"])
-        vKneeAnkleLeft = tf_diff(self.positions["l_knee_default"] - self.positions["l_ankle_default"])
+        vShoulderRightShoulderLeft = tf_diff(self.positions["l_shoulder_default"], self.positions["r_shoulder_default"])
+        vShoulderLeftShoulderRight = tf_diff(self.positions["r_shoulder_default"], self.positions["l_shoulder_default"])
+        vHipLeftHipRight = tf_diff(self.positions["r_hip_default"], self.positions["l_hip_default"])
+        vShoulderRightWristRight = tf_diff(self.positions["r_wrist_default"], self.positions["r_shoulder_default"])
+        vShoulderLeftWristLeft = tf_diff(self.positions["l_wrist_default"], self.positions["l_shoulder_default"])
+        vNeckWristRight = tf_diff(self.positions["r_wrist_default"], self.positions["torso_default"])
+        vNeckWristLeft = tf_diff(self.positions["l_wrist_default"], self.positions["torso_default"])
+        vHipKneeRight = tf_diff(self.positions["r_hip_default"], self.positions["r_knee_default"])
+        vHipKneeLeft = tf_diff(self.positions["l_hip_default"], self.positions["l_knee_default"])
+        vKneeAnkleRight = tf_diff(self.positions["r_knee_default"], self.positions["r_ankle_default"])
+        vKneeAnkleLeft = tf_diff(self.positions["l_knee_default"], self.positions["l_ankle_default"])
 
         # Upper arm
         self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
@@ -186,7 +186,7 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.external_load = 0
 
         # velocit� hip joint per valutare se si � in movimento o si � fermi
-        PelvisDiff = tf_diff(self.positions["waist_default"] - self.last_pelvis)
+        PelvisDiff = tf_diff(self.positions["waist_default"], self.last_pelvis)
 
         # Pelvis speed
         self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
