@@ -76,125 +76,122 @@ class ErgoDataCalculator(Node):
         self.compute_ergonomic_angles()
         self.ergo_data_pub.publish(self.ergo_data_msg)
 
+    def compute_ergonomic_angles(self):
 
+        print("AO")
+        # Calculate the normals to the human body axes
+        nSagittal = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
+        nTransverse = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
+        nFrontal = np.cross(nSagittal, nTransverse)  
 
+        # Calculate vectors between joints
+        vPelvisSpineChest = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
+        vNeckHead = tf_diff(self.positions["head_default"] - self.positions["torso_default"])
+        vNeckShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["torso_default"])
+        vShoulderRightElbowRight = tf_diff(self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
+        vElbowRightWristRight = tf_diff(self.positions["HandRight"] - self.positions["r_elbow_default"])
+        vNeckShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["torso_default"])
+        vShoulderLeftElbowLeft = tf_diff(self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
+        vElbowLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
 
-def compute_ergonomic_angles(self):
+        # Missing 
+        # vWristRightHandRight = tf_diff(self.positions["HandRight"] - self.positions["r_wrist_default"])
+        # vWristLeftHandLeft = tf_diff(self.positions["HandLeft"] - self.positions["l_wrist_default"])
+        
+        vShoulderRightShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
+        vShoulderLeftShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
+        vHipLeftHipRight = tf_diff(self.positions["r_hip_default"] - self.positions["l_hip_default"])
+        vShoulderRightWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["r_shoulder_default"])
+        vShoulderLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_shoulder_default"])
+        vNeckWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["torso_default"])
+        vNeckWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["torso_default"])
+        vHipKneeRight = tf_diff(self.positions["r_hip_default"] - self.positions["r_knee_default"])
+        vHipKneeLeft = tf_diff(self.positions["l_hip_default"] - self.positions["l_knee_default"])
+        vKneeAnkleRight = tf_diff(self.positions["r_knee_default"] - self.positions["r_ankle_default"])
+        vKneeAnkleLeft = tf_diff(self.positions["l_knee_default"] - self.positions["l_ankle_default"])
 
-    print("AO")
-    # Calculate the normals to the human body axes
-    nSagittal = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
-    nTransverse = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
-    nFrontal = np.cross(nSagittal, nTransverse)  
+        # Upper arm
+        self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
+        self.ergo_data_msg.right_arm_angle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
 
-    # Calculate vectors between joints
-    vPelvisSpineChest = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
-    vNeckHead = tf_diff(self.positions["head_default"] - self.positions["torso_default"])
-    vNeckShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["torso_default"])
-    vShoulderRightElbowRight = tf_diff(self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
-    vElbowRightWristRight = tf_diff(self.positions["HandRight"] - self.positions["r_elbow_default"])
-    vNeckShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["torso_default"])
-    vShoulderLeftElbowLeft = tf_diff(self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
-    vElbowLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
+        # Upper arm abduction
+        self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+            erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+            vShoulderRightShoulderLeft
+        )
+        self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+            erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+            vShoulderRightShoulderLeft
+        )
 
-    # Missing 
-    # vWristRightHandRight = tf_diff(self.positions["HandRight"] - self.positions["r_wrist_default"])
-    # vWristLeftHandLeft = tf_diff(self.positions["HandLeft"] - self.positions["l_wrist_default"])
-    
-    vShoulderRightShoulderLeft = tf_diff(self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
-    vShoulderLeftShoulderRight = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
-    vHipLeftHipRight = tf_diff(self.positions["r_hip_default"] - self.positions["l_hip_default"])
-    vShoulderRightWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["r_shoulder_default"])
-    vShoulderLeftWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["l_shoulder_default"])
-    vNeckWristRight = tf_diff(self.positions["r_wrist_default"] - self.positions["torso_default"])
-    vNeckWristLeft = tf_diff(self.positions["l_wrist_default"] - self.positions["torso_default"])
-    vHipKneeRight = tf_diff(self.positions["r_hip_default"] - self.positions["r_knee_default"])
-    vHipKneeLeft = tf_diff(self.positions["l_hip_default"] - self.positions["l_knee_default"])
-    vKneeAnkleRight = tf_diff(self.positions["r_knee_default"] - self.positions["r_ankle_default"])
-    vKneeAnkleLeft = tf_diff(self.positions["l_knee_default"] - self.positions["l_ankle_default"])
+        # Shoulder raised
+        self.ergo_data_msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
+        self.ergo_data_msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
 
-    # Upper arm
-    self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
-    self.ergo_data_msg.right_arm_angle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
+        # Lower arm position
+        self.ergo_data_msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
+        self.ergo_data_msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
 
-    # Upper arm abduction
-    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
-        vShoulderRightShoulderLeft
-    )
-    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
-        vShoulderRightShoulderLeft
-    )
+        # IF ARM IS WORKING ACROSS MIDLINE OR OUT TO SIDE OF BODY
+        #Per vedere se sto lavorando 'out of the body' calcolo vettore spalla-polso, lo proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
+        #Per vedere se sono oltre la linea mediana del corpo calcolo vettore spineshoulder - polso, proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
+        self.ergo_data_msg.left_arm_outline_angle = erg.angle(
+            erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
+            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+        )
+        self.ergo_data_msg.left_arm_midline_angle = erg.angle(
+            erg.project_vector_on_plane(vNeckWristLeft, nTransverse),
+            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+        )
+        self.ergo_data_msg.right_arm_outline_angle = erg.angle(
+            erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
+            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+        )
+        self.ergo_data_msg.right_arm_midline_angle = erg.angle(
+            erg.project_vector_on_plane(vNeckWristRight, nTransverse),
+            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+        )
 
-    # Shoulder raised
-    self.ergo_data_msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
-    self.ergo_data_msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
+        # Wrist position
+        self.ergo_data_msg.left_wrist_angle = 0 # erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
+        self.ergo_data_msg.right_wrist_angle = 0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
 
-    # Lower arm position
-    self.ergo_data_msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
-    self.ergo_data_msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
+        # Neck position
+        self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead)
+        self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal)
+        self.ergo_data_msg.neck_bending_angle = erg.angle(
+            erg.project_vector_on_plane(vNeckHead, nSagittal),
+            vNeckHead
+        )
 
-    # IF ARM IS WORKING ACROSS MIDLINE OR OUT TO SIDE OF BODY
-    #Per vedere se sto lavorando 'out of the body' calcolo vettore spalla-polso, lo proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
-    #Per vedere se sono oltre la linea mediana del corpo calcolo vettore spineshoulder - polso, proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
-    self.ergo_data_msg.left_arm_outline_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
-        erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
-    )
-    self.ergo_data_msg.left_arm_midline_angle = erg.angle(
-        erg.project_vector_on_plane(vNeckWristLeft, nTransverse),
-        erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
-    )
-    self.ergo_data_msg.right_arm_outline_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
-        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
-    )
-    self.ergo_data_msg.right_arm_midline_angle = erg.angle(
-        erg.project_vector_on_plane(vNeckWristRight, nTransverse),
-        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
-    )
+        # Trunk position
+        nFloor = np.array([0, 1, 0])
+        self.ergo_data_msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
+        self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
+        self.ergo_data_msg.trunk_twisting_angle = erg.angle(
+            erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
+            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+        )
 
-    # Wrist position
-    self.ergo_data_msg.left_wrist_angle = 0 # erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
-    self.ergo_data_msg.right_wrist_angle = 0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
+        # Leg positioin
+        self.ergo_data_msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
+        self.ergo_data_msg.right_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeRight)
 
-    # Neck position
-    self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead)
-    self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal)
-    self.ergo_data_msg.neck_bending_angle = erg.angle(
-        erg.project_vector_on_plane(vNeckHead, nSagittal),
-        vNeckHead
-    )
+        # Knee angle
+        # USELESS FOR RULA COMPUTATION
+        self.ergo_data_msg.left_knee_angle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
+        self.ergo_data_msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
 
-    # Trunk position
-    nFloor = np.array([0, 1, 0])
-    self.ergo_data_msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
-    self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
-    self.ergo_data_msg.trunk_twisting_angle = erg.angle(
-        erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
-        erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
-    )
+        # No load
+        self.ergo_data_msg.external_load = 0
 
-    # Leg positioin
-    self.ergo_data_msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
-    self.ergo_data_msg.right_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeRight)
+        # velocit� hip joint per valutare se si � in movimento o si � fermi
+        PelvisDiff = tf_diff(self.positions["waist_default"] - self.last_pelvis)
 
-    # Knee angle
-    # USELESS FOR RULA COMPUTATION
-    self.ergo_data_msg.left_knee_angle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
-    self.ergo_data_msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
+        # Pelvis speed
+        self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
 
-    # No load
-    self.ergo_data_msg.external_load = 0
-
-    # velocit� hip joint per valutare se si � in movimento o si � fermi
-    PelvisDiff = tf_diff(self.positions["waist_default"] - self.last_pelvis)
-
-    # Pelvis speed
-    self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
-
-    self.last_pelvis = self.positions["waist_default"]
+        self.last_pelvis = self.positions["waist_default"]
 
 
 def main():
