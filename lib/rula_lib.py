@@ -51,9 +51,8 @@ def compute_score(ergo_msg):
     step1a_left = compute_step1a(180 - ergo_msg.left_arm_angle)
     step1a_right = compute_step1a(180 - ergo_msg.right_arm_angle)
 
-    print("step1a_left: " + step1a_left)
+    print("step1a_left: " + str(step1a_left))
 
-    return 0
     # #######################################################
     # DANIEL: sta roba non viene usata 
     # Compute arm abduction values

@@ -12,7 +12,7 @@ class RulaCalculator(Node):
         # Create a subscriber for the ErgoData message
         self.subscription = self.create_subscription(
             ErgoData,  # Message type
-            'ergo_data',  # Topic name (make sure this is the correct topic)
+            '/ergo_data',  # Topic name (make sure this is the correct topic)
             self.ergo_data_callback,  # The callback function to call when a message arrives
             10  # Queue size
         )
@@ -25,7 +25,7 @@ class RulaCalculator(Node):
             10  # Queue size
         )
 
-        rula_score_msg = RULAScore()
+        self.rula_score_msg = RULAScore()
 
     def ergo_data_callback(self, msg):
         # This function will be called when an ErgoData message arrives
