@@ -74,6 +74,8 @@ class ErgoDataCalculator(Node):
 
         # Compute and publish ergonomic data
         self.compute_ergonomic_angles()
+        self.ergo_data_pub.publish(self.ergo_data_msg)
+
 
 
 
@@ -192,9 +194,7 @@ def compute_ergonomic_angles(self):
     # Pelvis speed
     self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
 
-    self.ergo_data_pub.publish(self.ergo_data_msg)
     self.last_pelvis = self.positions["waist_default"]
-    self.ergo_data_pub.publish("/ergo_data")
 
 
 def main():
