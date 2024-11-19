@@ -89,13 +89,13 @@ class ErgoDataCalculator(Node):
         vNeckHead = (self.positions["head_default"] - self.positions["torso_default"])
         vNeckShoulderRight = (self.positions["r_shoulder_default"] - self.positions["torso_default"])
         vShoulderRightElbowRight = (self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
-        vElbowRightWristRight = (self.positions["HandRight"] - self.positions["r_elbow_default"])
+        vElbowRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_elbow_default"])
         vNeckShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["torso_default"])
         vShoulderLeftElbowLeft = (self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
         vElbowLeftWristLeft = (self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
 
         # Missing 
-        # vWristRightHandRight = (self.positions["HandRight"] - self.positions["r_wrist_default"])
+        # vWristRightHandRight = (self.positions["r_wrist_default"] - self.positions["r_wrist_default"])
         # vWristLeftHandLeft = (self.positions["HandLeft"] - self.positions["l_wrist_default"])
         
         vShoulderRightShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
