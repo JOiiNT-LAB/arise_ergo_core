@@ -24,28 +24,26 @@ def tf_position_to_numpy(tf):
     rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
     return translation
 
-class HumanTFListener(Node):
+class ErgoDataCalculator(Node):
 
     def __init__(self):
-        super().__init__('human_tf_listener')
+        super().__init__('ergo_data_calculator')
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.timer = self.create_timer(0.1, self.timer_callback)
         self.init_frame_dict()
+        self.ergo_data_pub = self.create_publisher(ErgoData, '/ergo_data', 10)
 
     def init_frame_dict(self):
         # Elenco dei frame da ottenere
         self.frames = [
             "head_default",
             "torso_default",
-            "torso_default", # spine_chest
             "waist_default",
             "l_shoulder_default",
             "r_shoulder_default",
             "l_elbow_default",
             "r_elbow_default",
-            "l_wrist_default",
-            "r_wrist_default",
             "l_wrist_default",
             "r_wrist_default",
             "l_hip_default",
@@ -62,10 +60,11 @@ class HumanTFListener(Node):
         self.last_pelvis = 0.0
 
     def timer_callback(self):
+        print("tf")
         for frame in self.frames:
             try:
                 # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
-                transform = self.tf_buffer.lookup_transform("body_default", "head_default", rclpy.time.Time())
+                transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
                 # position = transform.transform.translation
                 self.positions[frame] = tf_position_to_numpy(transform.transform)
                 # self.get_logger().info(f"Frame {frame}: Position {self.positions[frame]}")
@@ -73,10 +72,14 @@ class HumanTFListener(Node):
             except TransformException as ex:
                 self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
 
+        # Compute and publish ergonomic data
+        self.compute_ergonomic_angles()
+
 
 
 def compute_ergonomic_angles(self):
 
+    print("AO")
     # Calculate the normals to the human body axes
     nSagittal = tf_diff(self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
     nTransverse = tf_diff(self.positions["torso_default"] - self.positions["waist_default"])
@@ -188,15 +191,19 @@ def compute_ergonomic_angles(self):
 
     # Pelvis speed
     self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
+
+    self.ergo_data_pub.publish(self.ergo_data_msg)
     self.last_pelvis = self.positions["waist_default"]
+    self.ergo_data_pub.publish("/ergo_data")
+
 
 def main():
     rclpy.init()
 
-    human_tf_listener_node = HumanTFListener()
-    rclpy.spin(human_tf_listener_node)
+    ergo_data_calculator = ErgoDataCalculator()
+    rclpy.spin(ergo_data_calculator)
 
-    human_tf_listener_node.destroy_node()
+    ergo_data_calculator.destroy_node()
     rclpy.shutdown()
 
 if __name__ == '__main__':
