@@ -1,0 +1,73 @@
+
+1) In rula_lib riga 59 c'è questo codice che restituisce sempre 1 
+
+    # #######################################################
+    # DANIEL: sta roba non viene usata 
+    # Compute arm abduction values
+    left_abducted = 0;  # int leftAbducted = ComputeStep1ArmAbducted(data.LeftArmAngle, data.LeftArmAbductionAngle);
+    right_abducted = 0; # int rightAbducted = ComputeStep1ArmAbducted(data.RightArmAngle, 180 - data.RightArmAbductionAngle);
+    abducted = max(left_abducted + right_abducted, 1)
+    # #######################################################
+
+
+2) Il calcolo del punteggio per l'upper arm non tiene in considerazione 
+
+    shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
+    shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
+    # #######################################################
+    # DANIEL: la variabile shoulder_raised non viene usata
+    shouder_raised = min(shoulder_left_raise + shoulder_right_raise, 1)
+    # #######################################################
+
+    left_upper_arm_score    = step1a_left + left_abducted + shoulder_left_raise
+    right_upper_arm_score   = step1a_right + right_abducted + shoulder_right_raise
+    # int upperArmScore = Math.Max(step1aLeft, step1aRight) + abducted + shoulderRaised;
+    upper_arm_score         = max(left_upper_arm_score, right_upper_arm_score)
+
+
+3) Step2a non tiene in considerazione dell'abduction LeftArmAngle
+
+4) Ho corretto questa parte 
+
+    # Upper arm abduction
+    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+        vShoulderLeftShoulderRight # <----------questo era vShoulderRightShoulderLeft
+    )
+    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+        vShoulderRightShoulderLeft
+    )
+
+5) STEP9a collo: 
+    # Step 9
+    # Neck/Trunk/Leg score
+    sign_neck       = -1 if ergo_msg.neck_frontal_angle >= 90 else 1
+        step9a          = compute_step9a(sign_neck * (ergo_msg.neck_angle))
+        neck_bending    = 1 if (90 - ergo_msg.neck_bending_angle) >= 9 else 0
+        neck_twisted    = 0
+        neck_score      = step9a + neck_bending + neck_twisted
+
+    HO DUBBI SU COME CALCOLO neck_bending_angle, non cambia mai
+
+    SIGN CHECK MI DA PROBLEMI l'ho commentato per ora
+    non dovrebbe essere all'opposto?
+    # Step 9
+    # Neck/Trunk/Leg score
+    sign_neck       = -1 if ergo_msg.neck_frontal_angle >= 90 else 1
+        # step9a          = compute_step9a(sign_neck * (ergo_msg.neck_angle))
+        step9a          = compute_step9a(ergo_msg.neck_angle)
+    
+        print("step9a: " + str(step9a))
+        print("sign_neck: " + str(sign_neck))
+
+
+6)ergodata calculator riga 177-78
+ Nel calcolo del trunk angle nFloor è definito [0,1,0], ma in ROS è Z l'asse verticale quindi [0,0,1]
+
+ 
+
+
+7) Trunk_bending angle non viene rilevato dal modello
+
+8) left/right shoulder angle non cambia visto il modello

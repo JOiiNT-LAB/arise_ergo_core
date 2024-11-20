@@ -130,7 +130,7 @@ namespace Ergowatch
 			// step 9
 			int signNeck = data.NeckFrontalAngle >= 90 ? -1 : +1;
 			int step9a = ComputeStep9a(signNeck * (data.NeckAngle));
-			int neckBending = (90 -data.NeckBendingAngle) >= 9 ? +1 : 0;
+			int neckBending = (90 - data.NeckBendingAngle) >= 9 ? +1 : 0;
 			int neckTwisted = 0; // TODO twisted
 			int neckScore = step9a + neckBending + neckTwisted;
 

@@ -60,7 +60,6 @@ class ErgoDataCalculator(Node):
         self.last_pelvis = 0.0
 
     def timer_callback(self):
-        print("tf")
         for frame in self.frames:
             try:
                 # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
@@ -77,8 +76,6 @@ class ErgoDataCalculator(Node):
         self.ergo_data_pub.publish(self.ergo_data_msg)
 
     def compute_ergonomic_angles(self):
-
-        print("AO")
         # Calculate the normals to the human body axes
         nSagittal = (self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
         nTransverse = (self.positions["torso_default"] - self.positions["waist_default"])
@@ -86,13 +83,17 @@ class ErgoDataCalculator(Node):
 
         # Calculate vectors between joints
         vPelvisSpineChest = (self.positions["torso_default"] - self.positions["waist_default"])
-        vNeckHead = (self.positions["head_default"] - self.positions["torso_default"])
-        vNeckShoulderRight = (self.positions["r_shoulder_default"] - self.positions["torso_default"])
-        vShoulderRightElbowRight = (self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
-        vElbowRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_elbow_default"])
+
+        vNeckHead = (self.positions["head_default"] - self.positions["torso_default"]) 
+        
         vNeckShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["torso_default"])
+        vNeckShoulderRight = (self.positions["r_shoulder_default"] - self.positions["torso_default"])
+        
         vShoulderLeftElbowLeft = (self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
+        vShoulderRightElbowRight = (self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
+        
         vElbowLeftWristLeft = (self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
+        vElbowRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_elbow_default"])
 
         # Missing 
         # vWristRightHandRight = (self.positions["r_wrist_default"] - self.positions["r_wrist_default"])
@@ -100,6 +101,7 @@ class ErgoDataCalculator(Node):
         
         vShoulderRightShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
         vShoulderLeftShoulderRight = (self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
+        
         vHipLeftHipRight = (self.positions["r_hip_default"] - self.positions["l_hip_default"])
         vShoulderRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_shoulder_default"])
         vShoulderLeftWristLeft = (self.positions["l_wrist_default"] - self.positions["l_shoulder_default"])
@@ -117,7 +119,7 @@ class ErgoDataCalculator(Node):
         # Upper arm abduction
         self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
-            vShoulderRightShoulderLeft
+            vShoulderLeftShoulderRight
         )
         self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
@@ -127,6 +129,8 @@ class ErgoDataCalculator(Node):
         # Shoulder raised
         self.ergo_data_msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
         self.ergo_data_msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
+
+        # print("left_shoulder_angle: " + str(self.ergo_data_msg.left_shoulder_angle))
 
         # Lower arm position
         self.ergo_data_msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
@@ -157,15 +161,21 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.right_wrist_angle = 0.0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
 
         # Neck position
-        self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead)
-        self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal)
+
+        # il valore (18.43...) è l'offset di angolo dovuto alla posizione 
+        # relativa di head_default rispetto a torso_default
+        self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
+        self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
+
+        # VA CORRETTO
         self.ergo_data_msg.neck_bending_angle = erg.angle(
             erg.project_vector_on_plane(vNeckHead, nSagittal),
             vNeckHead
         )
 
         # Trunk position
-        nFloor = np.array([0, 1, 0])
+        # nFloor = np.array([0, 1, 0])
+        nFloor = np.array([0, 0, 1])
         self.ergo_data_msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
         self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
         self.ergo_data_msg.trunk_twisting_angle = erg.angle(

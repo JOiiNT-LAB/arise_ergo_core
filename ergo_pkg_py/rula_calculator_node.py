@@ -29,8 +29,6 @@ class RulaCalculator(Node):
 
     def ergo_data_callback(self, msg):
         # This function will be called when an ErgoData message arrives
-        self.get_logger().info(f'Received ErgoData: {msg}')  # Log the received message
-
         self.rula_score_msg = rl.compute_score(msg)
         # self.print_rula_score()
 
@@ -38,7 +36,7 @@ class RulaCalculator(Node):
 
     def print_rula_score(self):
         print("# RULAScore.msg\n")
-        print(f"full: {self.rula_score_msg.full}")
+        # print(f"full: {self.rula_score_msg.full}")
     
         print("\n# Neck and Trunk Scores")
         print(f"neck: {self.rula_score_msg.neck}")
