@@ -113,12 +113,9 @@ def compute_score(ergo_msg):
     # step9a          = compute_step9a(sign_neck * (ergo_msg.neck_angle))
     step9a          = compute_step9a(ergo_msg.neck_angle)
 
-    print("step9a: " + str(step9a))
-    print("sign_neck: " + str(sign_neck))
     
     neck_bending    = 1 if (90 - ergo_msg.neck_bending_angle) >= 9 else 0
     neck_twisted    = 0
-    print("neck_bending: " + str(neck_bending))
 
     neck_score      = step9a + neck_bending + neck_twisted
 
@@ -126,7 +123,6 @@ def compute_score(ergo_msg):
     step10a         = compute_step10a(ergo_msg.trunk_angle)
     trunk_twisted   = 1 if abs(ergo_msg.trunk_twisting_angle) >= 8 else 0
     trunk_bending   = 1 if abs(90 - ergo_msg.trunk_bending_angle) >= 15 else 0 
-    print("trunk_bending: " + str(trunk_bending))
 
     trunk_score     = step10a + trunk_bending + trunk_twisted
 

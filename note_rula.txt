@@ -9,8 +9,7 @@
     abducted = max(left_abducted + right_abducted, 1)
     # #######################################################
 
-
-2) Il calcolo del punteggio per l'upper arm non tiene in considerazione 
+2) Il calcolo del punteggio per l'upper arm non tiene in considerazione shoulder_raised
 
     shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
     shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
@@ -27,19 +26,8 @@
 
 3) Step2a non tiene in considerazione dell'abduction LeftArmAngle
 
-4) Ho corretto questa parte 
-
-    # Upper arm abduction
-    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
-        vShoulderLeftShoulderRight # <----------questo era vShoulderRightShoulderLeft
-    )
-    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
-        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
-        vShoulderRightShoulderLeft
-    )
-
 5) STEP9a collo: 
+
     # Step 9
     # Neck/Trunk/Leg score
     sign_neck       = -1 if ergo_msg.neck_frontal_angle >= 90 else 1
@@ -61,13 +49,3 @@
         print("step9a: " + str(step9a))
         print("sign_neck: " + str(sign_neck))
 
-
-6)ergodata calculator riga 177-78
- Nel calcolo del trunk angle nFloor è definito [0,1,0], ma in ROS è Z l'asse verticale quindi [0,0,1]
-
- 
-
-
-7) Trunk_bending angle non viene rilevato dal modello
-
-8) left/right shoulder angle non cambia visto il modello

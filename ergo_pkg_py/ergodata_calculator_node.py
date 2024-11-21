@@ -167,7 +167,7 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
         self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
 
-        # VA CORRETTO
+        # VA CORRETTO ??
         self.ergo_data_msg.neck_bending_angle = erg.angle(
             erg.project_vector_on_plane(vNeckHead, nSagittal),
             vNeckHead
@@ -180,7 +180,7 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
         self.ergo_data_msg.trunk_twisting_angle = erg.angle(
             erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
-            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
         )
 
         # Leg positioin

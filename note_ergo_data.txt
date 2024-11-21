@@ -1,0 +1,49 @@
+1)Ho modificato il calcolo dell'angolo  di abduzione:
+
+    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+        vShoulderLeftShoulderRight
+    )
+    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+        vShoulderRightShoulderLeft
+    )
+
+    come segue:
+
+    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+        erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+    )
+    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+        erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+    )
+
+    questo valore poi non viene usato, non c'è una treshold per identificare l'abduzione???
+
+2) Ho corretto questa parte 
+
+    # Upper arm abduction
+    self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
+        vShoulderLeftShoulderRight # <----------questo era vShoulderRightShoulderLeft
+    )
+    self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
+        vShoulderRightShoulderLeft
+    )
+
+
+3) HO DUBBI SU COME CALCOLO gli angoli del collo
+
+4)ergodata calculator riga 177-78
+ Nel calcolo del trunk angle nFloor è definito [0,1,0], ma in ROS è Z l'asse verticale quindi [0,0,1]
+
+4a) Gli angoli del trunk bending e twisted saranno sempre fissi
+
+5) left/right shoulder angle non cambia visto il modello
+
+6) Non ho controllato gli angoli delle gambe in quanto in rula_lib il punteggio è fisso a 1
+
+7) Wrist angle non è calcolato
