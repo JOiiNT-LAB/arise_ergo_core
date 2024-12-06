@@ -42,8 +42,9 @@
 
 4a) Gli angoli del trunk bending e twisted saranno sempre fissi
 
-5) left/right shoulder angle non cambia visto il modello
 
-6) Non ho controllato gli angoli delle gambe in quanto in rula_lib il punteggio è fisso a 1
+LIMITI:
 
-7) Wrist angle non è calcolato
+- no wrist angle
+- no torso twisting angle
+- no shoulder angle wrt trunk or neck

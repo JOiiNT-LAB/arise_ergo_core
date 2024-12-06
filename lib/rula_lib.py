@@ -123,7 +123,6 @@ def compute_score(ergo_msg):
     step10a         = compute_step10a(ergo_msg.trunk_angle)
     trunk_twisted   = 1 if abs(ergo_msg.trunk_twisting_angle) >= 8 else 0
     trunk_bending   = 1 if abs(90 - ergo_msg.trunk_bending_angle) >= 15 else 0 
-
     trunk_score     = step10a + trunk_bending + trunk_twisted
 
     ####################################################################################################
