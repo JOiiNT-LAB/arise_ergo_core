@@ -64,16 +64,15 @@ class ErgoDataCalculator(Node):
             try:
                 # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
                 transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
-                # position = transform.transform.translation
                 self.positions[frame] = tf_position_to_numpy(transform.transform)
-                # self.get_logger().info(f"Frame {frame}: Position {self.positions[frame]}")
+                self.get_logger().info(f"Ultima trasformazione valida ottenuta da: {transform.header.frame_id}")
+
+                # Compute and publish ergonomic data
+                self.compute_ergonomic_angles()
+                self.ergo_data_pub.publish(self.ergo_data_msg)
 
             except TransformException as ex:
                 self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
-
-        # Compute and publish ergonomic data
-        self.compute_ergonomic_angles()
-        self.ergo_data_pub.publish(self.ergo_data_msg)
 
     def compute_ergonomic_angles(self):
         # Calculate the normals to the human body axes
