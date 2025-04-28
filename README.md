@@ -123,7 +123,7 @@ This package requires the [`jntlb_fwk_msgs`](https://github.com/JOiiNT-LAB/jntlb
 
 1) #### launch the ergonomy calculator node: 
     ```sh
-    ros2 run ergo_pkg_py ergodata_calculator_node
+    ros2 run ergo_pkg_py ergodata_calculator
     ```
 
 2) #### launch the ergonomy calculator node:
