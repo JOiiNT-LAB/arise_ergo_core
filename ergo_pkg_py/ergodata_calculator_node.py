@@ -58,21 +58,37 @@ class ErgoDataCalculator(Node):
         self.positions = {frame: np.zeros(3) for frame in self.frames} 
         self.ergo_data_msg = ErgoData()
         self.last_pelvis = 0.0
-
     def timer_callback(self):
+        all_valid = True
         for frame in self.frames:
             try:
-                # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
                 transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
                 self.positions[frame] = tf_position_to_numpy(transform.transform)
-                self.get_logger().info(f"Ultima trasformazione valida ottenuta da: {transform.header.frame_id}")
+            except TransformException as ex:
+                self.get_logger().warning(f"Could not transform {frame}: {ex}")
+                all_valid = False
 
-                # Compute and publish ergonomic data
+        if all_valid:
+            try:
                 self.compute_ergonomic_angles()
                 self.ergo_data_pub.publish(self.ergo_data_msg)
+                self.get_logger().info("Dati pubblicati!")
+            except ValueError as e:
+                self.get_logger().warning(f"Skipping: {e}")
+    # def timer_callback(self):
+    #     for frame in self.frames:
+    #         try:
+    #             # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
+    #             transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
+    #             self.positions[frame] = tf_position_to_numpy(transform.transform)
+    #             self.get_logger().info(f"Ultima trasformazione valida ottenuta da: {transform.header.frame_id}")
 
-            except TransformException as ex:
-                self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
+    #             # Compute and publish ergonomic data
+    #             self.compute_ergonomic_angles()
+    #             self.ergo_data_pub.publish(self.ergo_data_msg)
+
+    #         except TransformException as ex:
+    #             self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
 
     def compute_ergonomic_angles(self):
         # Calculate the normals to the human body axes
