@@ -1,3 +1,7 @@
+import queue
+import threading
+import time
+
 import rclpy
 from rclpy.node import Node
 import requests
@@ -5,8 +9,8 @@ from jntlb_fwk_msgs.msg import ErgoData
 
 ORION_URL = "http://127.0.0.1:1026"
 ENTITY_ID = "urn:ngsi-ld:ErgoData:001"
+CORE_CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
 
-# DOPO (corretto)
 HEADERS_CREATE = {
     "Content-Type": "application/ld+json"   # ld+json accetta @context nel body
 }
@@ -29,46 +33,88 @@ FIELDS = [
     "external_load", "speed"
 ]
 
+
 class OrionBridge(Node):
     def __init__(self):
         super().__init__('orion_bridge')
-        self.create_orion_entity()
-        self.sub = self.create_subscription(ErgoData, '/ergo_data', self.callback, 10)
+        self.session = requests.Session()
+        # Coda limitata: se Orion rallenta, scartiamo i campioni più vecchi
+        # invece di bloccare il callback DDS o far crescere la memoria all'infinito.
+        self.queue = queue.Queue(maxsize=10)
+        self.worker = threading.Thread(target=self._worker_loop, daemon=True)
+        self.worker.start()
+
+        self._ensure_entity_with_retry()
+        self.sub = self.create_subscription(ErgoData, '/ergo_data', self._on_message, 10)
         self.get_logger().info("Bridge avviato — in ascolto su /ergo_data")
 
-    def create_orion_entity(self):
+    def _ensure_entity_with_retry(self):
         entity = {
             "id": ENTITY_ID,
             "type": "ErgoData",
-            "@context": ["https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"],
+            "@context": [CORE_CONTEXT],
         }
         for field in FIELDS:
             entity[field] = {"type": "Property", "value": 0.0}
 
-        r = requests.post(f"{ORION_URL}/ngsi-ld/v1/entities", json=entity, headers=HEADERS_CREATE)
-        if r.status_code in (201, 409):
-            self.get_logger().info(f"Entità pronta ({r.status_code})")
-        else:
-            self.get_logger().error(f"Errore creazione: {r.status_code} — {r.text}")
+        delay = 1.0
+        while rclpy.ok():
+            try:
+                r = self.session.post(
+                    f"{ORION_URL}/ngsi-ld/v1/entities",
+                    json=entity,
+                    headers=HEADERS_CREATE,
+                    timeout=5,
+                )
+                if r.status_code in (201, 409):
+                    self.get_logger().info(f"Entità pronta ({r.status_code})")
+                    return
+                self.get_logger().warning(f"Creazione entità fallita: {r.status_code} — {r.text}")
+            except requests.RequestException as e:
+                self.get_logger().warning(f"Orion non raggiungibile, riprovo tra {delay:.0f}s: {e}")
+            time.sleep(delay)
+            delay = min(delay * 2, 30.0)
 
-    def callback(self, msg):
-        payload = {
-            field: {"type": "Property", "value": float(getattr(msg, field, 0.0))}
-            for field in FIELDS
-        }
+    def _on_message(self, msg):
+        payload = {field: float(getattr(msg, field)) for field in FIELDS}
         try:
-            r = requests.patch(
-                f"{ORION_URL}/ngsi-ld/v1/entities/{ENTITY_ID}/attrs",
-                json=payload,
-                headers=HEADERS_PATCH
-            )
-            self.get_logger().info(f"Orion ← {r.status_code}")
-        except Exception as e:
-            self.get_logger().warning(f"Errore: {e}")
+            self.queue.put_nowait(payload)
+        except queue.Full:
+            try:
+                self.queue.get_nowait()
+            except queue.Empty:
+                pass
+            self.queue.put_nowait(payload)
+
+    def _worker_loop(self):
+        while True:
+            payload = self.queue.get()
+            body = {field: {"type": "Property", "value": v} for field, v in payload.items()}
+            try:
+                r = self.session.patch(
+                    f"{ORION_URL}/ngsi-ld/v1/entities/{ENTITY_ID}/attrs",
+                    json=body,
+                    headers=HEADERS_PATCH,
+                    timeout=5,
+                )
+                if r.status_code >= 300:
+                    self.get_logger().warning(f"Orion ← {r.status_code}: {r.text}")
+            except requests.RequestException as e:
+                self.get_logger().warning(f"PATCH fallita: {e}")
+
 
 def main(args=None):
     rclpy.init(args=args)
-    rclpy.spin(OrionBridge())
+    node = OrionBridge()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
 
 if __name__ == '__main__':
     main()

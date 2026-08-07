@@ -25,8 +25,9 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',  
-            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',  
+            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',
+            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',
+            'orion_bridge = ergo_pkg_py.orion_bridge:main',
         ],
     },
 )
