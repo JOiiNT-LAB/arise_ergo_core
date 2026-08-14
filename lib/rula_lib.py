@@ -1,6 +1,5 @@
 import numpy as np
 from math import sin, cos, radians
-from jntlb_fwk_msgs.msg import RULAScore
 
 TABLE_A = np.array([
     [[[1, 2], [2, 2], [2, 3], [3, 3]],
@@ -44,6 +43,7 @@ TABLE_C = np.array([
 ])
 
 def compute_score(ergo_msg):
+    from jntlb_fwk_msgs.msg import RULAScore
 
     rs_msg = RULAScore()
 
