@@ -1,0 +1,46 @@
+name: Test
+
+"on":
+  push:
+    branches: [main_integration, main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout ergo_pkg_py
+        uses: actions/checkout@v4
+        with:
+          path: src/ergo_pkg_py
+
+      - name: Checkout jntlb_fwk_msgs
+        uses: actions/checkout@v4
+        with:
+          repository: JOiiNT-LAB/jntlb_fwk_msgs
+          ref: jazzy-devel
+          path: src/jntlb_fwk_msgs
+
+      - name: Setup ROS2 Humble
+        uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: humble
+
+      - name: Install rosdep dependencies
+        run: |
+          sudo rosdep init || true
+          rosdep update
+          rosdep install --from-paths src --ignore-src -y
+
+      - name: Build
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build --symlink-install --packages-select jntlb_fwk_msgs ergo_pkg_py
+
+      - name: Run pytest
+        run: |
+          source /opt/ros/humble/setup.bash
+          source install/setup.bash
+          python3 -m pip install pytest
+          cd src/ergo_pkg_py
+          python3 -m pytest test/ -v
