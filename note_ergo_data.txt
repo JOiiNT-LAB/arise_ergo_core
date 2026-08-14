@@ -1,4 +1,4 @@
-1)Ho modificato il calcolo dell'angolo  di abduzione:
+1) I changed the abduction angle computation:
 
     self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
         erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
@@ -9,7 +9,7 @@
         vShoulderRightShoulderLeft
     )
 
-    come segue:
+    to the following:
 
     self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
         erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
@@ -20,14 +20,14 @@
         erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
     )
 
-    questo valore poi non viene usato, non c'è una treshold per identificare l'abduzione???
+    this value then isn't used anywhere, isn't there a threshold to identify abduction???
 
-2) Ho corretto questa parte 
+2) I fixed this part
 
     # Upper arm abduction
     self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
         erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
-        vShoulderLeftShoulderRight # <----------questo era vShoulderRightShoulderLeft
+        vShoulderLeftShoulderRight # <---------- this used to be vShoulderRightShoulderLeft
     )
     self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
         erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
@@ -35,15 +35,15 @@
     )
 
 
-3) HO DUBBI SU COME CALCOLO gli angoli del collo
+3) I HAVE DOUBTS ABOUT HOW I COMPUTE the neck angles
 
-4)ergodata calculator riga 177-78
- Nel calcolo del trunk angle nFloor è definito [0,1,0], ma in ROS è Z l'asse verticale quindi [0,0,1]
+4) ergodata calculator line 177-78
+ In the trunk angle computation, nFloor is defined as [0,1,0], but in ROS Z is the vertical axis so it should be [0,0,1]
 
-4a) Gli angoli del trunk bending e twisted saranno sempre fissi
+4a) The trunk bending and twisted angles will always be fixed
 
 
-LIMITI:
+LIMITATIONS:
 
 - no wrist angle
 - no torso twisting angle

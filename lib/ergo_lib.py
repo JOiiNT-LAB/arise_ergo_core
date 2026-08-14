@@ -2,10 +2,10 @@ import numpy as np
 
 def project_vector_on_plane(v, n_plane):
     """
-    Proietta il vettore v sul piano definito dalla normale n_plane.
-    :param n_plane: Vettore normale al piano (numpy array)
-    :param v: Vettore da proiettare (numpy array)
-    :return: Vettore proiettato sul piano
+    Projects vector v onto the plane defined by normal n_plane.
+    :param n_plane: Normal vector to the plane (numpy array)
+    :param v: Vector to project (numpy array)
+    :return: Vector projected onto the plane
     """
     n_plane = np.array(n_plane)
     v = np.array(v)
@@ -13,10 +13,10 @@ def project_vector_on_plane(v, n_plane):
 
 # def angle(v, u):
 #     """
-#     Calcola l'angolo in gradi tra due vettori v e u.
-#     :param v: Primo vettore (numpy array)
-#     :param u: Secondo vettore (numpy array)
-#     :return: Angolo in gradi tra v e u
+#     Computes the angle in degrees between two vectors v and u.
+#     :param v: First vector (numpy array)
+#     :param u: Second vector (numpy array)
+#     :return: Angle in degrees between v and u
 #     """
 #     v = np.array(v)
 #     u = np.array(u)
@@ -24,25 +24,25 @@ def project_vector_on_plane(v, n_plane):
 
 
 def angle(v, u):
-    # Converti i vettori in array numpy, se non lo sono già
+    # Convert the vectors to numpy arrays, if they aren't already
     v = np.array(v, dtype=float)
     u = np.array(u, dtype=float)
-    
-    # Calcola le norme
+
+    # Compute the norms
     norm_v = np.linalg.norm(v)
     norm_u = np.linalg.norm(u)
-    
-    # Gestisci vettori nulli
+
+    # Handle zero-norm vectors
     if norm_v == 0 or norm_u == 0:
-        raise ValueError("Uno dei vettori ha norma nulla, impossibile calcolare l'angolo.")
-    
-    # Calcola il prodotto scalare e normalizza
+        raise ValueError("One of the vectors has zero norm, cannot compute the angle.")
+
+    # Compute the dot product and normalize
     dot_product = np.dot(v, u)
     cos_theta = dot_product / (norm_v * norm_u)
-    
-    # Clipping per garantire il dominio di arccos
+
+    # Clip to ensure arccos's domain
     cos_theta = np.clip(cos_theta, -1, 1)
-    
-    # Calcola l'angolo in gradi
+
+    # Compute the angle in degrees
     angle = np.arccos(cos_theta) * 180 / np.pi
     return angle

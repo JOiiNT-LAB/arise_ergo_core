@@ -1,20 +1,20 @@
 
-1) In rula_lib riga 59 c'è questo codice che restituisce sempre 1 
+1) In rula_lib, line 59, this code always returns 1
 
     # #######################################################
-    # DANIEL: sta roba non viene usata 
+    # DANIEL: this isn't used
     # Compute arm abduction values
     left_abducted = 0;  # int leftAbducted = ComputeStep1ArmAbducted(data.LeftArmAngle, data.LeftArmAbductionAngle);
     right_abducted = 0; # int rightAbducted = ComputeStep1ArmAbducted(data.RightArmAngle, 180 - data.RightArmAbductionAngle);
     abducted = max(left_abducted + right_abducted, 1)
     # #######################################################
 
-2) Il calcolo del punteggio per l'upper arm non tiene in considerazione shoulder_raised
+2) The upper arm score computation doesn't take shoulder_raised into account
 
     shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
     shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
     # #######################################################
-    # DANIEL: la variabile shoulder_raised non viene usata
+    # DANIEL: the shoulder_raised variable isn't used
     shouder_raised = min(shoulder_left_raise + shoulder_right_raise, 1)
     # #######################################################
 
@@ -24,9 +24,9 @@
     upper_arm_score         = max(left_upper_arm_score, right_upper_arm_score)
 
 
-3) Step2a non tiene in considerazione dell'abduction LeftArmAngle
+3) Step2a doesn't take LeftArmAngle's abduction into account
 
-5) STEP9a collo: 
+5) STEP9a neck:
 
     # Step 9
     # Neck/Trunk/Leg score
@@ -36,16 +36,16 @@
         neck_twisted    = 0
         neck_score      = step9a + neck_bending + neck_twisted
 
-    HO DUBBI SU COME CALCOLO neck_bending_angle, non cambia mai
+    I HAVE DOUBTS ABOUT HOW neck_bending_angle IS COMPUTED, it never changes
 
-    SIGN CHECK MI DA PROBLEMI l'ho commentato per ora
-    non dovrebbe essere all'opposto?
+    THE SIGN CHECK IS GIVING ME PROBLEMS, I've commented it out for now
+    shouldn't it be the opposite?
     # Step 9
     # Neck/Trunk/Leg score
     sign_neck       = -1 if ergo_msg.neck_frontal_angle >= 90 else 1
         # step9a          = compute_step9a(sign_neck * (ergo_msg.neck_angle))
         step9a          = compute_step9a(ergo_msg.neck_angle)
-    
+
         print("step9a: " + str(step9a))
         print("sign_neck: " + str(sign_neck))
 

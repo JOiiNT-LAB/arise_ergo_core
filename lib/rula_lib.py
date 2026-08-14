@@ -52,7 +52,7 @@ def compute_score(ergo_msg):
     step1a_right = compute_step1a(180 - ergo_msg.right_arm_angle)
 
     # #######################################################
-    # DANIEL: sta roba non viene usata 
+    # DANIEL: this isn't used
     # Compute arm abduction values
     left_abducted = 0;  # int leftAbducted = ComputeStep1ArmAbducted(data.LeftArmAngle, data.LeftArmAbductionAngle);
     right_abducted = 0; # int rightAbducted = ComputeStep1ArmAbducted(data.RightArmAngle, 180 - data.RightArmAbductionAngle);
@@ -62,7 +62,7 @@ def compute_score(ergo_msg):
     shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
     shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
     # #######################################################
-    # DANIEL: la variabile shoulder_raised non viene usata
+    # DANIEL: the shoulder_raised variable isn't used
     shouder_raised = min(shoulder_left_raise + shoulder_right_raise, 1)
     # #######################################################
 
@@ -81,7 +81,7 @@ def compute_score(ergo_msg):
     across_malus_left     = compute_step2across(90 - ergo_msg.left_arm_midline_angle)
     across_malus_right    = compute_step2across(90 - ergo_msg.right_arm_midline_angle)
 
-    # NON VIENE USATO
+    # NOT USED
     across_or_outside     = min(out_malus_left + out_malus_right + across_malus_left + across_malus_right, 1)
 
     left_lower_arm_score  = step2a_left + min(out_malus_left + across_malus_left, 1)

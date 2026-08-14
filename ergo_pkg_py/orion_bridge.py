@@ -12,11 +12,11 @@ ENTITY_ID = "urn:ngsi-ld:ErgoData:001"
 CORE_CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
 
 HEADERS_CREATE = {
-    "Content-Type": "application/ld+json"   # ld+json accetta @context nel body
+    "Content-Type": "application/ld+json"   # ld+json accepts @context in the body
 }
 
 HEADERS_PATCH = {
-    "Content-Type": "application/json"      # questo resta uguale
+    "Content-Type": "application/json"      # this stays the same
 }
 FIELDS = [
     "left_arm_angle", "right_arm_angle",
@@ -38,15 +38,15 @@ class OrionBridge(Node):
     def __init__(self):
         super().__init__('orion_bridge')
         self.session = requests.Session()
-        # Coda limitata: se Orion rallenta, scartiamo i campioni più vecchi
-        # invece di bloccare il callback DDS o far crescere la memoria all'infinito.
+        # Bounded queue: if Orion slows down, drop the oldest samples instead
+        # of blocking the DDS callback or growing memory unbounded.
         self.queue = queue.Queue(maxsize=10)
         self.worker = threading.Thread(target=self._worker_loop, daemon=True)
         self.worker.start()
 
         self._ensure_entity_with_retry()
         self.sub = self.create_subscription(ErgoData, '/ergo_data', self._on_message, 10)
-        self.get_logger().info("Bridge avviato — in ascolto su /ergo_data")
+        self.get_logger().info("Bridge started — listening on /ergo_data")
 
     def _ensure_entity_with_retry(self):
         entity = {
@@ -67,11 +67,11 @@ class OrionBridge(Node):
                     timeout=5,
                 )
                 if r.status_code in (201, 409):
-                    self.get_logger().info(f"Entità pronta ({r.status_code})")
+                    self.get_logger().info(f"Entity ready ({r.status_code})")
                     return
-                self.get_logger().warning(f"Creazione entità fallita: {r.status_code} — {r.text}")
+                self.get_logger().warning(f"Entity creation failed: {r.status_code} — {r.text}")
             except requests.RequestException as e:
-                self.get_logger().warning(f"Orion non raggiungibile, riprovo tra {delay:.0f}s: {e}")
+                self.get_logger().warning(f"Orion unreachable, retrying in {delay:.0f}s: {e}")
             time.sleep(delay)
             delay = min(delay * 2, 30.0)
 
@@ -100,7 +100,7 @@ class OrionBridge(Node):
                 if r.status_code >= 300:
                     self.get_logger().warning(f"Orion ← {r.status_code}: {r.text}")
             except requests.RequestException as e:
-                self.get_logger().warning(f"PATCH fallita: {e}")
+                self.get_logger().warning(f"PATCH failed: {e}")
 
 
 def main(args=None):

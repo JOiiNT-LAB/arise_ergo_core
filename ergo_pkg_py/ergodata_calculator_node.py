@@ -9,8 +9,8 @@ from tf2_ros import Buffer, TransformListener, TransformException
 
 def tf_diff(tf1, tf2):
     """
-    Sottrae le posizioni (translations) di due oggetti Transform
-    e restituisce un oggetto Vector3 contenente la differenza.
+    Subtracts the positions (translations) of two Transform objects
+    and returns a Vector3 object containing the difference.
     """
     result = Vector3()
     result.x = tf2.translation.x - tf1.translation.x
@@ -35,7 +35,7 @@ class ErgoDataCalculator(Node):
         self.ergo_data_pub = self.create_publisher(ErgoData, '/ergo_data', 10)
 
     def init_frame_dict(self):
-        # Elenco dei frame da ottenere
+        # List of frames to fetch
         self.frames = [
             "head_default",
             "torso_default",
@@ -54,8 +54,8 @@ class ErgoDataCalculator(Node):
             "r_ankle_default",
         ]
 
-        # Dizionario per memorizzare le posizioni
-        self.positions = {frame: np.zeros(3) for frame in self.frames} 
+        # Dictionary to store the positions
+        self.positions = {frame: np.zeros(3) for frame in self.frames}
         self.ergo_data_msg = ErgoData()
         self.last_pelvis = 0.0
     def timer_callback(self):
@@ -72,16 +72,16 @@ class ErgoDataCalculator(Node):
             try:
                 self.compute_ergonomic_angles()
                 self.ergo_data_pub.publish(self.ergo_data_msg)
-                self.get_logger().info("Dati pubblicati!")
+                self.get_logger().info("Data published!")
             except ValueError as e:
                 self.get_logger().warning(f"Skipping: {e}")
     # def timer_callback(self):
     #     for frame in self.frames:
     #         try:
-    #             # Ottiene la trasformazione rispetto al frame di riferimento (ad esempio "base_link")
+    #             # Gets the transform relative to the reference frame (e.g. "base_link")
     #             transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
     #             self.positions[frame] = tf_position_to_numpy(transform.transform)
-    #             self.get_logger().info(f"Ultima trasformazione valida ottenuta da: {transform.header.frame_id}")
+    #             self.get_logger().info(f"Last valid transform obtained from: {transform.header.frame_id}")
 
     #             # Compute and publish ergonomic data
     #             self.compute_ergonomic_angles()
@@ -152,8 +152,8 @@ class ErgoDataCalculator(Node):
         self.ergo_data_msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
 
         # IF ARM IS WORKING ACROSS MIDLINE OR OUT TO SIDE OF BODY
-        #Per vedere se sto lavorando 'out of the body' calcolo vettore spalla-polso, lo proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
-        #Per vedere se sono oltre la linea mediana del corpo calcolo vettore spineshoulder - polso, proietto sul piano trasverso, calcolo angolo con spalle e traggo le conclusioni
+        # To check whether the arm is working 'out of the body', compute the shoulder-wrist vector, project it onto the transverse plane, compute the angle with the shoulders and draw conclusions
+        # To check whether the arm is past the body's midline, compute the spineshoulder-wrist vector, project it onto the transverse plane, compute the angle with the shoulders and draw conclusions
         self.ergo_data_msg.left_arm_outline_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
             erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
@@ -177,12 +177,12 @@ class ErgoDataCalculator(Node):
 
         # Neck position
 
-        # il valore (18.43...) è l'offset di angolo dovuto alla posizione 
-        # relativa di head_default rispetto a torso_default
+        # the value (18.43...) is the angle offset due to the relative
+        # position of head_default with respect to torso_default
         self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
         self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
 
-        # VA CORRETTO ??
+        # NEEDS FIXING??
         self.ergo_data_msg.neck_bending_angle = erg.angle(
             erg.project_vector_on_plane(vNeckHead, nSagittal),
             vNeckHead
@@ -210,7 +210,7 @@ class ErgoDataCalculator(Node):
         # No load
         self.ergo_data_msg.external_load = 0.0
 
-        # velocit� hip joint per valutare se si � in movimento o si � fermi
+        # hip joint velocity, used to assess whether the subject is moving or still
         PelvisDiff = (self.positions["waist_default"] - self.last_pelvis)
 
         # Pelvis speed
