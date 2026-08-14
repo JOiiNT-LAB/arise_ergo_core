@@ -5,12 +5,12 @@ package_name = 'ergo_pkg_py'
 setup(
     name=package_name,
     version='0.0.0',
-    # packages=find_packages(include=['ergo_pkg_py', 'lib', 'lib.*']),  # Include 'lib' e suoi sotto-moduli
+    # packages=find_packages(include=['ergo_pkg_py', 'lib', 'lib.*']),  # Include 'lib' and its submodules
     packages=find_packages(exclude=['test']),
     # package_dir={
-    #     'lib': 'lib',  # Specifica che "lib" è un pacchetto
+    #     'lib': 'lib',  # Declares "lib" as a package
     # },
-    package_dir={}, # LASCIALO VUOTO o rimuovilo del tutto
+    package_dir={}, # LEAVE IT EMPTY or remove it entirely
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),  # Register your package
@@ -27,7 +27,9 @@ setup(
         'console_scripts': [
             'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',
             'rula_calculator = ergo_pkg_py.rula_calculator_node:main',
+            'reba_calculator = ergo_pkg_py.reba_calculator_node:main',
             'orion_bridge = ergo_pkg_py.orion_bridge:main',
+            'ergo_alert = ergo_pkg_py.ergo_alert_node:main',
         ],
     },
 )
