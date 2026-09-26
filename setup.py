@@ -30,6 +30,7 @@ setup(
             'reba_calculator = ergo_pkg_py.reba_calculator_node:main',
             'orion_bridge = ergo_pkg_py.orion_bridge:main',
             'ergo_alert = ergo_pkg_py.ergo_alert_node:main',
+            'ergo_advisor = ergo_pkg_py.ergo_advisor_node:main',
         ],
     },
 )

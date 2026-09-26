@@ -1,30 +1,35 @@
 import rclpy
+from lib import hri_lib
 from lib import reba_lib as rb
 from rclpy.node import Node
 from jntlb_fwk_msgs.msg import ErgoData, RebaScore
+from ergo_pkg_py.body_tracker import BodyTracker
 
 
 class RebaCalculator(Node):
+    """Computes the REBA score of every tracked body.
+
+    /humans/bodies/<body_id>/ergo_data -> /humans/bodies/<body_id>/reba_score
+    """
 
     def __init__(self):
         super().__init__('reba_calculator')
+        self.bodies = {}
+        self.tracker = BodyTracker(self, self._add_body, self._remove_body)
 
-        self.subscription = self.create_subscription(
-            ErgoData,
-            '/ergo_data',
-            self.ergo_data_callback,
-            10
-        )
+    def _add_body(self, body_id):
+        pub = self.create_publisher(
+            RebaScore, hri_lib.body_topic(body_id, hri_lib.REBA_SCORE), 10)
+        sub = self.create_subscription(
+            ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
+            lambda msg: pub.publish(rb.compute_score(msg)), 10)
+        self.bodies[body_id] = (sub, pub)
 
-        self.reba_score_pub = self.create_publisher(
-            RebaScore,
-            'reba_score',
-            10
-        )
-
-    def ergo_data_callback(self, msg):
-        reba_score_msg = rb.compute_score(msg)
-        self.reba_score_pub.publish(reba_score_msg)
+    def _remove_body(self, body_id):
+        entry = self.bodies.pop(body_id, None)
+        if entry is not None:
+            self.destroy_subscription(entry[0])
+            self.destroy_publisher(entry[1])
 
 
 def main(args=None):

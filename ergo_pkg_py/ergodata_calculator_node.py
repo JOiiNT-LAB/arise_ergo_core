@@ -3,7 +3,9 @@ import rclpy
 import numpy as np
 from rclpy.node import Node
 from lib import ergo_lib as erg
+from lib import hri_lib
 from jntlb_fwk_msgs.msg import ErgoData
+from ergo_pkg_py.body_tracker import BodyTracker
 from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException
 
@@ -24,166 +26,178 @@ def tf_position_to_numpy(tf):
     rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
     return translation
 
+# URDF links looked up for every body; the tf frame of a link is <link>_<body_id>.
+LINKS = [
+    "head",
+    "torso",
+    "waist",
+    "l_shoulder",
+    "r_shoulder",
+    "l_elbow",
+    "r_elbow",
+    "l_wrist",
+    "r_wrist",
+    "l_hip",
+    "r_hip",
+    "l_knee",
+    "r_knee",
+    "l_ankle",
+    "r_ankle",
+]
+
+
+class BodyState:
+    """Per-body data: last joint positions, output message and publisher."""
+
+    def __init__(self, publisher):
+        self.publisher = publisher
+        self.positions = {link: np.zeros(3) for link in LINKS}
+        self.msg = ErgoData()
+        self.last_pelvis = None
+
+
 class ErgoDataCalculator(Node):
 
     def __init__(self):
         super().__init__('ergo_data_calculator')
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
+        self.bodies = {}
+        self.tracker = BodyTracker(self, self._add_body, self._remove_body)
         self.timer = self.create_timer(0.1, self.timer_callback)
-        self.init_frame_dict()
-        self.ergo_data_pub = self.create_publisher(ErgoData, '/ergo_data', 10)
 
-    def init_frame_dict(self):
-        # List of frames to fetch
-        self.frames = [
-            "head_default",
-            "torso_default",
-            "waist_default",
-            "l_shoulder_default",
-            "r_shoulder_default",
-            "l_elbow_default",
-            "r_elbow_default",
-            "l_wrist_default",
-            "r_wrist_default",
-            "l_hip_default",
-            "r_hip_default",
-            "l_knee_default",
-            "r_knee_default",
-            "l_ankle_default",
-            "r_ankle_default",
-        ]
+    def _add_body(self, body_id):
+        pub = self.create_publisher(
+            ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA), 10)
+        self.bodies[body_id] = BodyState(pub)
 
-        # Dictionary to store the positions
-        self.positions = {frame: np.zeros(3) for frame in self.frames}
-        self.ergo_data_msg = ErgoData()
-        self.last_pelvis = 0.0
+    def _remove_body(self, body_id):
+        body = self.bodies.pop(body_id, None)
+        if body is not None:
+            self.destroy_publisher(body.publisher)
+
     def timer_callback(self):
-        all_valid = True
-        for frame in self.frames:
+        for body_id, body in self.bodies.items():
+            if not self.lookup_positions(body_id, body):
+                continue
             try:
-                transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
-                self.positions[frame] = tf_position_to_numpy(transform.transform)
-            except TransformException as ex:
-                self.get_logger().warning(f"Could not transform {frame}: {ex}")
-                all_valid = False
-
-        if all_valid:
-            try:
-                self.compute_ergonomic_angles()
-                self.ergo_data_pub.publish(self.ergo_data_msg)
-                self.get_logger().info("Data published!")
+                self.compute_ergonomic_angles(body)
+                body.publisher.publish(body.msg)
             except ValueError as e:
-                self.get_logger().warning(f"Skipping: {e}")
-    # def timer_callback(self):
-    #     for frame in self.frames:
-    #         try:
-    #             # Gets the transform relative to the reference frame (e.g. "base_link")
-    #             transform = self.tf_buffer.lookup_transform("body_default", frame, rclpy.time.Time())
-    #             self.positions[frame] = tf_position_to_numpy(transform.transform)
-    #             self.get_logger().info(f"Last valid transform obtained from: {transform.header.frame_id}")
+                self.get_logger().warning(f"Skipping body {body_id}: {e}")
 
-    #             # Compute and publish ergonomic data
-    #             self.compute_ergonomic_angles()
-    #             self.ergo_data_pub.publish(self.ergo_data_msg)
+    def lookup_positions(self, body_id, body):
+        """Fills body.positions from tf; False if any link is not available yet."""
+        root = hri_lib.body_frame(body_id)
+        for link in LINKS:
+            try:
+                transform = self.tf_buffer.lookup_transform(
+                    root, hri_lib.link_frame(link, body_id), rclpy.time.Time())
+                body.positions[link] = tf_position_to_numpy(transform.transform)
+            except TransformException as ex:
+                self.get_logger().warning(
+                    f"Could not transform {link} of body {body_id}: {ex}",
+                    throttle_duration_sec=5.0)
+                return False
+        return True
 
-    #         except TransformException as ex:
-    #             self.get_logger().warning(f"Could not transform {frame} to base_link: {ex}")
+    def compute_ergonomic_angles(self, body):
+        positions = body.positions
+        msg = body.msg
 
-    def compute_ergonomic_angles(self):
         # Calculate the normals to the human body axes
-        nSagittal = (self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
-        nTransverse = (self.positions["torso_default"] - self.positions["waist_default"])
+        nSagittal = (positions["r_shoulder"] - positions["l_shoulder"])
+        nTransverse = (positions["torso"] - positions["waist"])
         nFrontal = np.cross(nSagittal, nTransverse)  
 
         # Calculate vectors between joints
-        vPelvisSpineChest = (self.positions["torso_default"] - self.positions["waist_default"])
+        vPelvisSpineChest = (positions["torso"] - positions["waist"])
 
-        vNeckHead = (self.positions["head_default"] - self.positions["torso_default"]) 
+        vNeckHead = (positions["head"] - positions["torso"]) 
         
-        vNeckShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["torso_default"])
-        vNeckShoulderRight = (self.positions["r_shoulder_default"] - self.positions["torso_default"])
+        vNeckShoulderLeft = (positions["l_shoulder"] - positions["torso"])
+        vNeckShoulderRight = (positions["r_shoulder"] - positions["torso"])
         
-        vShoulderLeftElbowLeft = (self.positions["l_elbow_default"] - self.positions["l_shoulder_default"])
-        vShoulderRightElbowRight = (self.positions["r_elbow_default"] - self.positions["r_shoulder_default"])
+        vShoulderLeftElbowLeft = (positions["l_elbow"] - positions["l_shoulder"])
+        vShoulderRightElbowRight = (positions["r_elbow"] - positions["r_shoulder"])
         
-        vElbowLeftWristLeft = (self.positions["l_wrist_default"] - self.positions["l_elbow_default"])
-        vElbowRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_elbow_default"])
+        vElbowLeftWristLeft = (positions["l_wrist"] - positions["l_elbow"])
+        vElbowRightWristRight = (positions["r_wrist"] - positions["r_elbow"])
 
         # Missing 
-        # vWristRightHandRight = (self.positions["r_wrist_default"] - self.positions["r_wrist_default"])
-        # vWristLeftHandLeft = (self.positions["HandLeft"] - self.positions["l_wrist_default"])
+        # vWristRightHandRight = (positions["r_wrist"] - positions["r_wrist"])
+        # vWristLeftHandLeft = (positions["HandLeft"] - positions["l_wrist"])
         
-        vShoulderRightShoulderLeft = (self.positions["l_shoulder_default"] - self.positions["r_shoulder_default"])
-        vShoulderLeftShoulderRight = (self.positions["r_shoulder_default"] - self.positions["l_shoulder_default"])
+        vShoulderRightShoulderLeft = (positions["l_shoulder"] - positions["r_shoulder"])
+        vShoulderLeftShoulderRight = (positions["r_shoulder"] - positions["l_shoulder"])
         
-        vHipLeftHipRight = (self.positions["r_hip_default"] - self.positions["l_hip_default"])
-        vShoulderRightWristRight = (self.positions["r_wrist_default"] - self.positions["r_shoulder_default"])
-        vShoulderLeftWristLeft = (self.positions["l_wrist_default"] - self.positions["l_shoulder_default"])
-        vNeckWristRight = (self.positions["r_wrist_default"] - self.positions["torso_default"])
-        vNeckWristLeft = (self.positions["l_wrist_default"] - self.positions["torso_default"])
-        vHipKneeRight = (self.positions["r_hip_default"] - self.positions["r_knee_default"])
-        vHipKneeLeft = (self.positions["l_hip_default"] - self.positions["l_knee_default"])
-        vKneeAnkleRight = (self.positions["r_knee_default"] - self.positions["r_ankle_default"])
-        vKneeAnkleLeft = (self.positions["l_knee_default"] - self.positions["l_ankle_default"])
+        vHipLeftHipRight = (positions["r_hip"] - positions["l_hip"])
+        vShoulderRightWristRight = (positions["r_wrist"] - positions["r_shoulder"])
+        vShoulderLeftWristLeft = (positions["l_wrist"] - positions["l_shoulder"])
+        vNeckWristRight = (positions["r_wrist"] - positions["torso"])
+        vNeckWristLeft = (positions["l_wrist"] - positions["torso"])
+        vHipKneeRight = (positions["r_hip"] - positions["r_knee"])
+        vHipKneeLeft = (positions["l_hip"] - positions["l_knee"])
+        vKneeAnkleRight = (positions["r_knee"] - positions["r_ankle"])
+        vKneeAnkleLeft = (positions["l_knee"] - positions["l_ankle"])
 
         # Upper arm
-        self.ergo_data_msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
-        self.ergo_data_msg.right_arm_angle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
+        msg.left_arm_angle = erg.angle(vShoulderLeftElbowLeft, vPelvisSpineChest)
+        msg.right_arm_angle = erg.angle(vShoulderRightElbowRight, vPelvisSpineChest)
 
         # Upper arm abduction
-        self.ergo_data_msg.left_arm_abduction_angle = erg.angle(
+        msg.left_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
             vShoulderLeftShoulderRight
         )
-        self.ergo_data_msg.right_arm_abduction_angle = erg.angle(
+        msg.right_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
             vShoulderRightShoulderLeft
         )
 
         # Shoulder raised
-        self.ergo_data_msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
-        self.ergo_data_msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
+        msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
+        msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
 
-        # print("left_shoulder_angle: " + str(self.ergo_data_msg.left_shoulder_angle))
+        # print("left_shoulder_angle: " + str(msg.left_shoulder_angle))
 
         # Lower arm position
-        self.ergo_data_msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
-        self.ergo_data_msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
+        msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
+        msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
 
         # IF ARM IS WORKING ACROSS MIDLINE OR OUT TO SIDE OF BODY
         # To check whether the arm is working 'out of the body', compute the shoulder-wrist vector, project it onto the transverse plane, compute the angle with the shoulders and draw conclusions
         # To check whether the arm is past the body's midline, compute the spineshoulder-wrist vector, project it onto the transverse plane, compute the angle with the shoulders and draw conclusions
-        self.ergo_data_msg.left_arm_outline_angle = erg.angle(
+        msg.left_arm_outline_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
             erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
         )
-        self.ergo_data_msg.left_arm_midline_angle = erg.angle(
+        msg.left_arm_midline_angle = erg.angle(
             erg.project_vector_on_plane(vNeckWristLeft, nTransverse),
             erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
         )
-        self.ergo_data_msg.right_arm_outline_angle = erg.angle(
+        msg.right_arm_outline_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
             erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
         )
-        self.ergo_data_msg.right_arm_midline_angle = erg.angle(
+        msg.right_arm_midline_angle = erg.angle(
             erg.project_vector_on_plane(vNeckWristRight, nTransverse),
             erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
         )
 
         # Wrist position
-        self.ergo_data_msg.left_wrist_angle = 0.0 # erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
-        self.ergo_data_msg.right_wrist_angle = 0.0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
+        msg.left_wrist_angle = 0.0 # erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
+        msg.right_wrist_angle = 0.0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
 
         # Neck position
 
         # the value (18.43...) is the angle offset due to the relative
-        # position of head_default with respect to torso_default
-        self.ergo_data_msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
-        self.ergo_data_msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
+        # position of the head link with respect to the torso link
+        msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
+        msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
 
         # NEEDS FIXING??
-        self.ergo_data_msg.neck_bending_angle = erg.angle(
+        msg.neck_bending_angle = erg.angle(
             erg.project_vector_on_plane(vNeckHead, nSagittal),
             vNeckHead
         )
@@ -191,32 +205,35 @@ class ErgoDataCalculator(Node):
         # Trunk position
         # nFloor = np.array([0, 1, 0])
         nFloor = np.array([0, 0, 1])
-        self.ergo_data_msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
-        self.ergo_data_msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
-        self.ergo_data_msg.trunk_twisting_angle = erg.angle(
+        msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
+        msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)
+        msg.trunk_twisting_angle = erg.angle(
             erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
             erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
         )
 
         # Leg positioin
-        self.ergo_data_msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
-        self.ergo_data_msg.right_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeRight)
+        msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
+        msg.right_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeRight)
 
         # Knee angle
         # USELESS FOR RULA COMPUTATION
-        self.ergo_data_msg.left_knee_angle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
-        self.ergo_data_msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
+        msg.left_knee_angle = erg.angle(vHipKneeLeft, vKneeAnkleLeft)
+        msg.right_knee_angle = erg.angle(vHipKneeRight, vKneeAnkleRight)
 
         # No load
-        self.ergo_data_msg.external_load = 0.0
+        msg.external_load = 0.0
 
-        # hip joint velocity, used to assess whether the subject is moving or still
-        PelvisDiff = (self.positions["waist_default"] - self.last_pelvis)
+        # hip joint velocity, used to assess whether the subject is moving or still;
+        # zero on the first cycle of a body, which has no previous position yet
+        if body.last_pelvis is None:
+            msg.speed = 0.0
+        else:
+            PelvisDiff = (positions["waist"] - body.last_pelvis)
+            # Pelvis speed
+            msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
 
-        # Pelvis speed
-        self.ergo_data_msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
-
-        self.last_pelvis = self.positions["waist_default"]
+        body.last_pelvis = positions["waist"].copy()
 
 
 def main():

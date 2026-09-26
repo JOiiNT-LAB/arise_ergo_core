@@ -1,14 +1,13 @@
 import queue
 import threading
-import time
-
 import rclpy
 from rclpy.node import Node
 import requests
 from jntlb_fwk_msgs.msg import ErgoData
+from lib import hri_lib
+from ergo_pkg_py.body_tracker import BodyTracker
 
 ORION_URL = "http://127.0.0.1:1026"
-ENTITY_ID = "urn:ngsi-ld:ErgoData:001"
 CORE_CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
 
 HEADERS_CREATE = {
@@ -35,72 +34,103 @@ FIELDS = [
 
 
 class OrionBridge(Node):
+    """Mirrors the ergo_data of every tracked body into Orion-LD.
+
+    One NGSI-LD entity per body, urn:ngsi-ld:ErgoData:<body_id>, created on the
+    first sample of that body and then updated in place.
+    """
+
     def __init__(self):
         super().__init__('orion_bridge')
         self.session = requests.Session()
         # Bounded queue: if Orion slows down, drop the oldest samples instead
         # of blocking the DDS callback or growing memory unbounded.
         self.queue = queue.Queue(maxsize=10)
+        # Entities known to exist in Orion; only touched by the worker thread.
+        self.created = set()
+        self.subs = {}
         self.worker = threading.Thread(target=self._worker_loop, daemon=True)
         self.worker.start()
 
-        self._ensure_entity_with_retry()
-        self.sub = self.create_subscription(ErgoData, '/ergo_data', self._on_message, 10)
-        self.get_logger().info("Bridge started — listening on /ergo_data")
+        self.tracker = BodyTracker(self, self._add_body, self._remove_body)
+        self.get_logger().info(
+            f"Bridge started — mirroring {hri_lib.body_topic('<body_id>', hri_lib.ERGO_DATA)}")
 
-    def _ensure_entity_with_retry(self):
-        entity = {
-            "id": ENTITY_ID,
-            "type": "ErgoData",
-            "@context": [CORE_CONTEXT],
-        }
-        for field in FIELDS:
-            entity[field] = {"type": "Property", "value": 0.0}
+    def _add_body(self, body_id):
+        self.subs[body_id] = self.create_subscription(
+            ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
+            lambda msg: self._on_message(body_id, msg), 10)
 
-        delay = 1.0
-        while rclpy.ok():
-            try:
-                r = self.session.post(
-                    f"{ORION_URL}/ngsi-ld/v1/entities",
-                    json=entity,
-                    headers=HEADERS_CREATE,
-                    timeout=5,
-                )
-                if r.status_code in (201, 409):
-                    self.get_logger().info(f"Entity ready ({r.status_code})")
-                    return
-                self.get_logger().warning(f"Entity creation failed: {r.status_code} — {r.text}")
-            except requests.RequestException as e:
-                self.get_logger().warning(f"Orion unreachable, retrying in {delay:.0f}s: {e}")
-            time.sleep(delay)
-            delay = min(delay * 2, 30.0)
+    def _remove_body(self, body_id):
+        # The entity stays in Orion (its history is in CrateDB); only stop updating it.
+        sub = self.subs.pop(body_id, None)
+        if sub is not None:
+            self.destroy_subscription(sub)
 
-    def _on_message(self, msg):
+    def _on_message(self, body_id, msg):
         payload = {field: float(getattr(msg, field)) for field in FIELDS}
+        item = (body_id, payload)
         try:
-            self.queue.put_nowait(payload)
+            self.queue.put_nowait(item)
         except queue.Full:
             try:
                 self.queue.get_nowait()
             except queue.Empty:
                 pass
-            self.queue.put_nowait(payload)
+            self.queue.put_nowait(item)
+
+    def _ensure_entity(self, entity_id):
+        """Creates the entity if needed; False if Orion could not be reached."""
+        if entity_id in self.created:
+            return True
+        entity = {
+            "id": entity_id,
+            "type": "ErgoData",
+            "@context": [CORE_CONTEXT],
+        }
+        for field in FIELDS:
+            entity[field] = {"type": "Property", "value": 0.0}
+        try:
+            r = self.session.post(
+                f"{ORION_URL}/ngsi-ld/v1/entities",
+                json=entity,
+                headers=HEADERS_CREATE,
+                timeout=5,
+            )
+        except requests.RequestException as e:
+            self.get_logger().warning(f"Orion unreachable: {e}", throttle_duration_sec=10.0)
+            return False
+        if r.status_code in (201, 409):
+            self.get_logger().info(f"Entity {entity_id} ready ({r.status_code})")
+            self.created.add(entity_id)
+            return True
+        self.get_logger().warning(f"Entity creation failed: {r.status_code} — {r.text}",
+                                  throttle_duration_sec=10.0)
+        return False
 
     def _worker_loop(self):
         while True:
-            payload = self.queue.get()
+            body_id, payload = self.queue.get()
+            entity_id = hri_lib.entity_id(body_id)
+            if not self._ensure_entity(entity_id):
+                continue
             body = {field: {"type": "Property", "value": v} for field, v in payload.items()}
             try:
                 r = self.session.patch(
-                    f"{ORION_URL}/ngsi-ld/v1/entities/{ENTITY_ID}/attrs",
+                    f"{ORION_URL}/ngsi-ld/v1/entities/{entity_id}/attrs",
                     json=body,
                     headers=HEADERS_PATCH,
                     timeout=5,
                 )
-                if r.status_code >= 300:
-                    self.get_logger().warning(f"Orion ← {r.status_code}: {r.text}")
+                if r.status_code == 404:
+                    # Entity deleted behind our back (e.g. Orion restarted without
+                    # persistence): recreate it on the next sample.
+                    self.created.discard(entity_id)
+                elif r.status_code >= 300:
+                    self.get_logger().warning(f"Orion ← {r.status_code}: {r.text}",
+                                              throttle_duration_sec=10.0)
             except requests.RequestException as e:
-                self.get_logger().warning(f"PATCH failed: {e}")
+                self.get_logger().warning(f"PATCH failed: {e}", throttle_duration_sec=10.0)
 
 
 def main(args=None):
