@@ -4,7 +4,7 @@ import numpy as np
 from rclpy.node import Node
 from lib import ergo_lib as erg
 from lib import hri_lib
-from jntlb_fwk_msgs.msg import ErgoData
+from hri_ergonomics_msgs.msg import ErgoData
 from ergo_pkg_py.body_tracker import BodyTracker
 from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException

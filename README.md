@@ -16,7 +16,7 @@ Ergo_pkg_py is a ROS2 package tested on Humble to compute RULA score for human e
     - hri_rviz
     - human_description
 
-This package depends on jntlb_fwk_msgs to import the custom messages RULAScore.msg and ErgoData.msg 
+This package depends on hri_ergonomics_msgs for its messages (ErgoData, RULAScore, RebaScore, ErgoAlert, ErgoAdvice) and on hri_msgs (ROS4HRI) for /humans/bodies/tracked.
 It is based on the libraries contained in the folder lib:
     - ergo_lib.py
     - rula_lib.py
@@ -93,16 +93,17 @@ The libraries are integrated inside the nodes, the nodes scripts are inside ergo
 
 ### 🛠 Dependencies
 
-This package requires the [`jntlb_fwk_msgs`](https://github.com/JOiiNT-LAB/jntlb_fwk_msgs/tree/jazzy-devel) repository branch jazzy-devl, which provides the custom messages:
+This package requires:
 
-- `ErgoData.msg`
-- `RULAScore.msg`
+- [`hri_ergonomics_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_dckr/tree/feature/ros4hri-ergo-advisor/components/hri_ergonomics_msgs), which lives in the `arise_ergo_dckr` integration repository and provides `ErgoData`, `RULAScore`, `RebaScore`, `ErgoAlert` and `ErgoAdvice`;
+- `hri_msgs` (ROS4HRI), installed with `ros-humble-hri-msgs`.
 
 # Installation
 
-1) #### Clone jntlb_fwk_msgs package branch jazzy-devel inside your workspace:
+1) #### Get hri_ergonomics_msgs inside your workspace (from the arise_ergo_dckr repository):
     ```sh
-    git clone -b jazzy-devel https://github.com/JOiiNT-LAB/jntlb_fwk_msgs.git
+    git clone -b feature/ros4hri-ergo-advisor https://github.com/JOiiNT-LAB/arise_ergo_dckr.git /tmp/arise_ergo_dckr
+    cp -r /tmp/arise_ergo_dckr/components/hri_ergonomics_msgs src/
     ```
 
 2) #### Clone ergo_pkg_py repo inside your workspace:

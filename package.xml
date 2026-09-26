@@ -15,7 +15,7 @@
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
   <depend>tf2_geometry_msgs</depend>
-  <depend>jntlb_fwk_msgs</depend>
+  <depend>hri_ergonomics_msgs</depend>
   <depend>hri_msgs</depend>
 
   <!-- Dependencies for building the Python package -->

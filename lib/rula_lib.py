@@ -43,7 +43,7 @@ TABLE_C = np.array([
 ])
 
 def compute_score(ergo_msg):
-    from jntlb_fwk_msgs.msg import RULAScore
+    from hri_ergonomics_msgs.msg import RULAScore
 
     rs_msg = RULAScore()
 

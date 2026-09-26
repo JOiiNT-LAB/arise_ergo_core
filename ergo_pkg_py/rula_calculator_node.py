@@ -2,7 +2,7 @@ import rclpy
 from lib import hri_lib
 from lib import rula_lib as rl
 from rclpy.node import Node
-from jntlb_fwk_msgs.msg import ErgoData, RULAScore
+from hri_ergonomics_msgs.msg import ErgoData, RULAScore
 from ergo_pkg_py.body_tracker import BodyTracker
 
 

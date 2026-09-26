@@ -51,6 +51,6 @@ def _neutral_ergo_data():
 
 
 def test_compute_score_returns_a_reba_score_message():
-    pytest.importorskip("jntlb_fwk_msgs", reason="requires the built jntlb_fwk_msgs ROS interfaces")
+    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
     score = rb.compute_score(_neutral_ergo_data())
     assert 1 <= score.full <= 15

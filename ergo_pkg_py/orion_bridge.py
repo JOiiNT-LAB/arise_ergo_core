@@ -3,7 +3,7 @@ import threading
 import rclpy
 from rclpy.node import Node
 import requests
-from jntlb_fwk_msgs.msg import ErgoData
+from hri_ergonomics_msgs.msg import ErgoData
 from lib import hri_lib
 from ergo_pkg_py.body_tracker import BodyTracker
 

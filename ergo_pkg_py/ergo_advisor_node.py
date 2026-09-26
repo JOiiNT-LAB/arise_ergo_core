@@ -5,7 +5,7 @@ import rclpy
 import requests
 from lib import advisor_lib, alert_lib, hri_lib
 from rclpy.node import Node
-from jntlb_fwk_msgs.msg import ErgoAdvice, ErgoAlert, ErgoData, RULAScore
+from hri_ergonomics_msgs.msg import ErgoAdvice, ErgoAlert, ErgoData, RULAScore
 from ergo_pkg_py.body_tracker import BodyTracker
 
 

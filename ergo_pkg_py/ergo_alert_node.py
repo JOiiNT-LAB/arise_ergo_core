@@ -1,7 +1,7 @@
 import rclpy
 from lib import alert_lib, hri_lib
 from rclpy.node import Node
-from jntlb_fwk_msgs.msg import ErgoAlert, RULAScore
+from hri_ergonomics_msgs.msg import ErgoAlert, RULAScore
 from ergo_pkg_py.body_tracker import BodyTracker
 
 

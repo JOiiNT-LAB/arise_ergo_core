@@ -116,7 +116,7 @@ def compute_wrist_score(angle):
 
 
 def compute_score(ergo_msg):
-    from jntlb_fwk_msgs.msg import RebaScore
+    from hri_ergonomics_msgs.msg import RebaScore
 
     rs_msg = RebaScore()
 
