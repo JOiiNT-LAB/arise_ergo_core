@@ -60,7 +60,9 @@ class BodyState:
         self.positions = {link: np.zeros(3) for link in LINKS}
         self.msg = ErgoData()
         self.stamp = None
-        self.last_pelvis = None
+        # origin of body_<id> in the fixed reference frame, now and one cycle ago
+        self.origin = None
+        self.last_origin = None
 
 
 class ErgoDataCalculator(Node):
@@ -69,6 +71,10 @@ class ErgoDataCalculator(Node):
         super().__init__('ergo_data_calculator')
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
+        # Fixed frame the body moves in, used for its speed. body_<id> itself
+        # follows the person (REP-155: origin between the hips), so displacements
+        # measured inside it are ~0; hri_body_detect parents it to the camera.
+        self.declare_parameter('reference_frame', 'camera_link')
         self.bodies = {}
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
         self.timer = self.create_timer(0.1, self.timer_callback)
@@ -87,6 +93,7 @@ class ErgoDataCalculator(Node):
         for body_id, body in self.bodies.items():
             if not self.lookup_positions(body_id, body):
                 continue
+            body.origin = self.lookup_origin(body_id)
             try:
                 self.compute_ergonomic_angles(body)
                 body.msg.header.stamp = body.stamp
@@ -94,6 +101,19 @@ class ErgoDataCalculator(Node):
                 body.publisher.publish(body.msg)
             except ValueError as e:
                 self.get_logger().warning(f"Skipping body {body_id}: {e}")
+
+    def lookup_origin(self, body_id):
+        """Position of body_<id> in the reference frame, or None if unavailable."""
+        reference = self.get_parameter('reference_frame').value
+        try:
+            transform = self.tf_buffer.lookup_transform(
+                reference, hri_lib.body_frame(body_id), rclpy.time.Time())
+        except TransformException as ex:
+            self.get_logger().warning(
+                f"No {reference} -> {hri_lib.body_frame(body_id)} transform, "
+                f"speed set to 0: {ex}", throttle_duration_sec=10.0)
+            return None
+        return tf_position_to_numpy(transform.transform)
 
     def lookup_positions(self, body_id, body):
         """Fills body.positions from tf; False if any link is not available yet."""
@@ -242,16 +262,17 @@ class ErgoDataCalculator(Node):
         # No load
         msg.external_load = 0.0
 
-        # hip joint velocity, used to assess whether the subject is moving or still;
-        # zero on the first cycle of a body, which has no previous position yet
-        if body.last_pelvis is None:
+        # Body speed, used to assess whether the subject is moving or still: how far
+        # body_<id> moved in the horizontal (x-y) plane of the reference frame since
+        # the previous cycle, in mm per cycle. Zero when the reference frame is
+        # unavailable or on the first cycle of a body.
+        if body.origin is None or body.last_origin is None:
             msg.speed = 0.0
         else:
-            PelvisDiff = (positions["waist"] - body.last_pelvis)
-            # Pelvis speed
-            msg.speed = math.sqrt((PelvisDiff[0] * 1000) ** 2 + (PelvisDiff[2] * 1000) ** 2)
+            displacement = body.origin - body.last_origin
+            msg.speed = math.sqrt((displacement[0] * 1000) ** 2 + (displacement[1] * 1000) ** 2)
 
-        body.last_pelvis = positions["waist"].copy()
+        body.last_origin = body.origin
 
 
 def main():
