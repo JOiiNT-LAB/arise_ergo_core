@@ -23,7 +23,19 @@ def project_vector_on_plane(v, n_plane):
 #     return np.arccos(np.dot(v, u) / (np.linalg.norm(v) * np.linalg.norm(u))) * 180 / np.pi
 
 
-def angle(v, u):
+# Below this length (metres) a vector is treated as zero: the angle is undefined.
+ZERO_NORM = 1e-9
+
+
+def angle(v, u, default=None):
+    """Angle in degrees between v and u.
+
+    If either vector is (numerically) zero the angle is undefined: return
+    `default` when one is given, otherwise raise ValueError. A default is meant
+    for projected vectors that vanish in a legitimate posture (e.g. an arm
+    hanging along the spine has no component on the transverse plane); a zero
+    segment between two keypoints means a broken skeleton and should raise.
+    """
     # Convert the vectors to numpy arrays, if they aren't already
     v = np.array(v, dtype=float)
     u = np.array(u, dtype=float)
@@ -33,7 +45,9 @@ def angle(v, u):
     norm_u = np.linalg.norm(u)
 
     # Handle zero-norm vectors
-    if norm_v == 0 or norm_u == 0:
+    if norm_v < ZERO_NORM or norm_u < ZERO_NORM:
+        if default is not None:
+            return float(default)
         raise ValueError("One of the vectors has zero norm, cannot compute the angle.")
 
     # Compute the dot product and normalize

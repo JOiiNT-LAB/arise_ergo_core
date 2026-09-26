@@ -26,6 +26,12 @@ def tf_position_to_numpy(tf):
     rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
     return translation
 
+# Value of the arm abduction/outline/midline angles when the projected arm (or
+# wrist) vector vanishes, i.e. the segment is parallel to the spine (arm hanging
+# or straight overhead). 90 degrees means "in the sagittal plane": neither out to
+# the side nor across the midline, the same value a forward-reaching arm gets.
+NEUTRAL_ARM_PLANE_ANGLE = 90.0
+
 # URDF links looked up for every body; the tf frame of a link is <link>_<body_id>.
 LINKS = [
     "head",
@@ -154,11 +160,13 @@ class ErgoDataCalculator(Node):
         # Upper arm abduction
         msg.left_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftElbowLeft, nTransverse),
-            vShoulderLeftShoulderRight
+            vShoulderLeftShoulderRight,
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
         msg.right_arm_abduction_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderRightElbowRight, nTransverse),
-            vShoulderRightShoulderLeft
+            vShoulderRightShoulderLeft,
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
 
         # Shoulder raised
@@ -176,19 +184,23 @@ class ErgoDataCalculator(Node):
         # To check whether the arm is past the body's midline, compute the spineshoulder-wrist vector, project it onto the transverse plane, compute the angle with the shoulders and draw conclusions
         msg.left_arm_outline_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderLeftWristLeft, nTransverse),
-            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse),
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
         msg.left_arm_midline_angle = erg.angle(
             erg.project_vector_on_plane(vNeckWristLeft, nTransverse),
-            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse)
+            erg.project_vector_on_plane(vShoulderRightShoulderLeft, nTransverse),
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
         msg.right_arm_outline_angle = erg.angle(
             erg.project_vector_on_plane(vShoulderRightWristRight, nTransverse),
-            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse),
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
         msg.right_arm_midline_angle = erg.angle(
             erg.project_vector_on_plane(vNeckWristRight, nTransverse),
-            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
+            erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse),
+            default=NEUTRAL_ARM_PLANE_ANGLE
         )
 
         # Wrist position

@@ -28,3 +28,20 @@ def test_angle_between_opposite_vectors_is_180():
 def test_angle_raises_on_zero_vector():
     with pytest.raises(ValueError):
         ergo_lib.angle([0, 0, 0], [1, 0, 0])
+
+
+def test_angle_returns_default_for_a_vanished_projection():
+    # Arm hanging along the spine: its projection on the transverse plane is zero.
+    spine = [0.0, 0.0, 1.0]
+    arm = [0.0, 0.0, -0.3]
+    projected = ergo_lib.project_vector_on_plane(arm, spine)
+    assert ergo_lib.angle(projected, [0.0, -1.0, 0.0], default=90.0) == 90.0
+
+
+def test_angle_without_default_still_rejects_zero_vectors():
+    with pytest.raises(ValueError):
+        ergo_lib.angle([0.0, 0.0, 0.0], [1.0, 0.0, 0.0])
+
+
+def test_angle_default_is_ignored_when_the_angle_is_defined():
+    assert ergo_lib.angle([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], default=0.0) == pytest.approx(90.0)
