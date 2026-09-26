@@ -22,8 +22,13 @@ class RulaCalculator(Node):
             RULAScore, hri_lib.body_topic(body_id, hri_lib.RULA_SCORE), 10)
         sub = self.create_subscription(
             ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
-            lambda msg: pub.publish(rl.compute_score(msg)), 10)
+            lambda msg: self._publish_score(pub, msg), 10)
         self.bodies[body_id] = (sub, pub)
+
+    def _publish_score(self, pub, ergo_msg):
+        score = rl.compute_score(ergo_msg)
+        score.header = ergo_msg.header
+        pub.publish(score)
 
     def _remove_body(self, body_id):
         entry = self.bodies.pop(body_id, None)

@@ -50,6 +50,7 @@ class ErgoAlertNode(Node):
         self.last_level[body_id] = level
 
         alert_msg = ErgoAlert()
+        alert_msg.header = msg.header
         alert_msg.level = level
         alert_msg.description = alert_lib.LEVEL_DESCRIPTIONS[level]
         alert_msg.rula_score = msg.full

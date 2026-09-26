@@ -82,6 +82,7 @@ class ErgoAdvisorNode(Node):
 
         job = {
             "body_id": body_id,
+            "header": msg.header,
             "level": msg.level,
             "rula_score": msg.rula_score,
             "contributors": advisor_lib.top_contributors(body["rula"], body["ergo"]),
@@ -127,6 +128,7 @@ class ErgoAdvisorNode(Node):
                     job["level"], job["rula_score"], job["contributors"], job["language"])
 
             msg = ErgoAdvice()
+            msg.header = job["header"]
             msg.level = job["level"]
             msg.rula_score = job["rula_score"]
             msg.explanation, msg.recommendation = advice

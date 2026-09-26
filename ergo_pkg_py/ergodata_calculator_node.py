@@ -53,6 +53,7 @@ class BodyState:
         self.publisher = publisher
         self.positions = {link: np.zeros(3) for link in LINKS}
         self.msg = ErgoData()
+        self.stamp = None
         self.last_pelvis = None
 
 
@@ -82,6 +83,8 @@ class ErgoDataCalculator(Node):
                 continue
             try:
                 self.compute_ergonomic_angles(body)
+                body.msg.header.stamp = body.stamp
+                body.msg.header.frame_id = hri_lib.body_frame(body_id)
                 body.publisher.publish(body.msg)
             except ValueError as e:
                 self.get_logger().warning(f"Skipping body {body_id}: {e}")
@@ -94,6 +97,9 @@ class ErgoDataCalculator(Node):
                 transform = self.tf_buffer.lookup_transform(
                     root, hri_lib.link_frame(link, body_id), rclpy.time.Time())
                 body.positions[link] = tf_position_to_numpy(transform.transform)
+                if link == "waist":
+                    # time of the skeleton sample, carried down the whole chain
+                    body.stamp = transform.header.stamp
             except TransformException as ex:
                 self.get_logger().warning(
                     f"Could not transform {link} of body {body_id}: {ex}",
