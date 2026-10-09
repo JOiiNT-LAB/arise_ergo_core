@@ -10,95 +10,57 @@
 
 # Description:
 
-Ergo_pkg_py is a ROS2 package tested on Humble to compute RULA score for human ergonomy. It is based on ROS4HRI human pose estimation pipeline that can be integrated with the following packages:
-    - hri_body_detect
-    - hri_face_detect
-    - hri_rviz
-    - human_description
+`ergo_pkg_py` is a ROS 2 (Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
 
-This package depends on hri_ergonomics_msgs for its messages (ErgoData, RULAScore, RebaScore, ErgoAlert, ErgoAdvice) and on hri_msgs (ROS4HRI) for /humans/bodies/tracked.
-It is based on the libraries contained in the folder lib:
-    - ergo_lib.py
-    - rula_lib.py
+It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the separate package `hri_ergonomics_msgs`.
 
-The libraries are integrated inside the nodes, the nodes scripts are inside ergo_pkg_py folder. The ROS2 nodes are the following:
+The logic lives in ROS-free libraries in `lib/`, unit-tested without ROS (`python3 -m pytest test`):
 
-- #### ergodata_calculator_node.py: Read tf using a tf_listener coming from a posture estimation pipeline to compute the human configuration and send it to the rula calculator node
+| Library | Content |
+|---|---|
+| `ergo_lib.py` | joint angles from the skeleton |
+| `rula_lib.py`, `reba_lib.py` | RULA and REBA scoring tables |
+| `alert_lib.py` | alert level from a RULA score, edge-triggered |
+| `advisor_lib.py` | what to tell the LLM and the fallback text |
+| `hri_lib.py` | ROS4HRI topic and frame names, tracked-bodies bookkeeping |
+| `orion_lib.py` | attribute names and the latest-score cache of the Orion entity |
 
-    ```msg
-    float64 left_arm_angle
-    float64 right_arm_angle
-    float64 left_arm_abduction_angle
-    float64 right_arm_abduction_angle
-    float64 left_elbow_angle
-    float64 right_elbow_angle
-    float64 left_wrist_angle
-    float64 right_wrist_angle
+# Nodes
 
-    float64 neck_angle
-    float64 neck_frontal_angle
-    float64 neck_bending_angle
+| Executable | Reads | Publishes |
+|---|---|---|
+| `ergodata_calculator` | tf of each body | `ergo_data` (`ErgoData`, 10 Hz) |
+| `rula_calculator` | `ergo_data` | `rula_score` (`RULAScore`) |
+| `reba_calculator` | `ergo_data` | `reba_score` (`RebaScore`) |
+| `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes |
+| `ergo_advisor` (optional) | `ergo_alert`, `rula_score` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
+| `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD |
 
-    float64 trunk_angle
-    float64 trunk_bending_angle
-    float64 trunk_twisting_angle
+All topics are `/humans/bodies/<body_id>/<name>`. Every message starts with a `std_msgs/Header` (`frame_id` = `body_<body_id>`, `stamp` = time of the skeleton sample).
 
-    float64 left_arm_outline_angle
-    float64 right_arm_outline_angle
+Parameters:
 
-    float64 left_arm_midline_angle
-    float64 right_arm_midline_angle
+| Node | Parameter | Default | Meaning |
+|---|---|---|---|
+| every node | `body_min_age` | `1.0` | seconds an id must be tracked before it is acted upon; tracker ids that live for a fraction of a second are ignored (`0` = react at first sight) |
+| `ergodata_calculator` | `reference_frame` | `camera_link` | fixed frame in which the movement of `body_<body_id>` gives `speed` |
+| `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
+| `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `qwen2.5:7b-instruct`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
-    float64 left_shoulder_angle
-    float64 right_shoulder_angle
-
-    float64 left_leg_angle
-    float64 right_leg_angle
-
-    float64 left_knee_angle
-    float64 right_knee_angle
-
-    float64 external_load
-    float64 speed
-    ```
-
-- #### rula_calculator_node.py: takes in input ErgoData custom message, containing the human configuration and publish RULAScore custom message with all the RULA score
-
-    ```msg
-    int32 full
-
-    int32 neck
-    int32 trunk
-    int32 neck_trunk_leg
-
-    int32 left_upper_arm
-    int32 right_upper_arm
-    int32 upper_arm
-
-    int32 left_lower_arm
-    int32 right_lower_arm
-    int32 lower_arm
-
-    int32 left_wrist
-    int32 right_wrist
-
-    int32 wrist
-    int32 wrist_arm
-    int32 wrist_twist
-
-    int32 leg
-    ```
+`orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
 
 ![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 
 ### 🛠 Dependencies
 
-This package requires:
-
-- [`hri_ergonomics_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_dckr/tree/feature/ros4hri-ergo-advisor/components/hri_ergonomics_msgs), which lives in the `arise_ergo_dckr` integration repository and provides `ErgoData`, `RULAScore`, `RebaScore`, `ErgoAlert` and `ErgoAdvice`;
-- `hri_msgs` (ROS4HRI), installed with `ros-humble-hri-msgs`.
+- [`hri_ergonomics_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_dckr/tree/feature/ros4hri-ergo-advisor/components/hri_ergonomics_msgs), which lives in the `arise_ergo_dckr` integration repository.
+- `hri_msgs` (ROS4HRI) for `/humans/bodies/tracked`.
+- A ROS4HRI body detector publishing the tf frames above, e.g. `hri_body_detect` ([ros4hri/hri_body_detect](https://github.com/ros4hri/hri_body_detect), which needs `hri_msgs` ≥ 2.3). The integration repository runs it with a RealSense camera; `hri_face_detect`, `hri_rviz` and `human_description` are used for visualisation.
+- Python: `requests` (for `orion_bridge` and `ergo_advisor`).
 
 # Installation
+
+The package is built inside the workspace of the `arise_ergo_dckr` Docker setup, which mounts it together with `hri_ergonomics_msgs` and the ROS4HRI modules. To use it in another workspace:
 
 1) #### Get hri_ergonomics_msgs inside your workspace (from the arise_ergo_dckr repository):
     ```sh
@@ -106,31 +68,33 @@ This package requires:
     cp -r /tmp/arise_ergo_dckr/components/hri_ergonomics_msgs src/
     ```
 
-2) #### Clone ergo_pkg_py repo inside your workspace:
+2) #### Clone ergo_pkg_py inside your workspace:
     ```sh
-    git clone https://github.com/JOiiNT-LAB/ergo_pkg_py.git
+    git clone https://github.com/JOiiNT-LAB/ergo_pkg_py.git src/ergo_pkg_py
     ```
 
-3) #### Compile super_dckr docker image
+3) #### Build and source:
     ```sh
-    cd path/to/your/ros/workspace
-    catkin_make
-    source path/to/your/ros/workspace/install/setup.bash
+    colcon build --symlink-install --packages-select hri_ergonomics_msgs ergo_pkg_py
+    source install/setup.bash
     ```
 
 ![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 
 # Usage
 
-1) #### launch the ergonomy calculator node: 
-    ```sh
-    ros2 run ergo_pkg_py ergodata_calculator_node
-    ```
+The whole chain (camera, body detection, these nodes, RViz) is started by the launch files of `arise_ergo_dckr`; see its README. To run the nodes by hand, once a body detector is publishing:
 
-2) #### launch the ergonomy calculator node:
-    ```sh
-    ros2 run ergo_pkg_py rula_calculator
-    ```
+```sh
+ros2 run ergo_pkg_py ergodata_calculator
+ros2 run ergo_pkg_py rula_calculator
+ros2 run ergo_pkg_py reba_calculator
+ros2 run ergo_pkg_py ergo_alert
+ros2 run ergo_pkg_py orion_bridge      # needs Orion-LD on 127.0.0.1:1026
+ros2 run ergo_pkg_py ergo_advisor      # optional, needs Ollama
+```
+
+Then `ros2 topic echo /humans/bodies/tracked` lists the ids, and `ros2 topic echo /humans/bodies/<body_id>/rula_score` shows the scores of one person. Without a camera, `arise_ergo_test.launch.py` of `arise_ergo_dckr` drives the same nodes with synthetic bodies.
 
 ![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 
