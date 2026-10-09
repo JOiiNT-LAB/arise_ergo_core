@@ -33,7 +33,7 @@ The logic lives in ROS-free libraries in `lib/`, unit-tested without ROS (`pytho
 | `rula_calculator` | `ergo_data` | `rula_score` (`RULAScore`) |
 | `reba_calculator` | `ergo_data` | `reba_score` (`RebaScore`) |
 | `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes |
-| `ergo_advisor` (optional) | `ergo_alert`, `rula_score` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
+| `ergo_advisor` (optional) | `ergo_alert`, `rula_score`, `ergo_data` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
 | `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD |
 
 All topics are `/humans/bodies/<body_id>/<name>`. Every message starts with a `std_msgs/Header` (`frame_id` = `body_<body_id>`, `stamp` = time of the skeleton sample).
