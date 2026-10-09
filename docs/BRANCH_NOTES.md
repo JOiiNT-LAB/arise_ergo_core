@@ -1,7 +1,7 @@
 # Branch notes — `feature/ros4hri-ergo-advisor`
 
 Status: 2026-10-09. What changed in this package on the branch, why, how it was
-checked, what is open. The README describes the package as it is now. The
+checked and the known limitations. The README describes the package as it is now. The
 integration repository (`arise_ergo_dckr`) has the notes for the whole pipeline:
 `docs/BRANCH_NOTES.md` there.
 
@@ -52,13 +52,12 @@ confirmed bodies is unchanged (grace period `removal_timeout`, 2 s).
 - Live, upstream `hri_body_detect` on a clip of two people: bodies created in 40 s
   went from 21 to 10 with `body_min_age` 1.0.
 
-## Open items
+## Known limitations
 
 - `neck_angle` can come out as a rounding residue such as −4.3e-14 on real tracker
-  data; `rula_lib`/`reba_lib` treat any negative neck angle as extension. A small
-  rounding step in `ergo_lib` would remove it.
+  data; `rula_lib`/`reba_lib` treat any negative neck angle as extension, and
+  `ergo_lib` does not round.
 - Ids are tracker ids, not persons: a person who leaves the view and returns gets a
-  new id and a new entity. The entity model is under discussion in the integration
-  repository notes.
+  new id and a new entity.
 - `ergo_advisor` was run with the template fallback only, not with a real model.
 - The advisor texts (`ergo_advice`) are not mirrored to Orion.
