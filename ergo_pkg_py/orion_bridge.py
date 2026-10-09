@@ -3,8 +3,8 @@ import threading
 import rclpy
 from rclpy.node import Node
 import requests
-from hri_ergonomics_msgs.msg import ErgoData
-from lib import hri_lib
+from hri_ergonomics_msgs.msg import ErgoAlert, ErgoData, RebaScore, RULAScore
+from lib import hri_lib, orion_lib
 from ergo_pkg_py.body_tracker import BodyTracker
 
 ORION_URL = "http://127.0.0.1:1026"
@@ -14,8 +14,8 @@ HEADERS_CREATE = {
     "Content-Type": "application/ld+json"   # ld+json accepts @context in the body
 }
 
-HEADERS_PATCH = {
-    "Content-Type": "application/json"      # this stays the same
+HEADERS_APPEND = {
+    "Content-Type": "application/json"      # core @context is implied, no @context in the body
 }
 FIELDS = [
     "left_arm_angle", "right_arm_angle",
@@ -34,10 +34,14 @@ FIELDS = [
 
 
 class OrionBridge(Node):
-    """Mirrors the ergo_data of every tracked body into Orion-LD.
+    """Mirrors the ergonomic data of every tracked body into Orion-LD.
 
     One NGSI-LD entity per body, urn:ngsi-ld:ErgoData:<body_id>, created on the
-    first sample of that body and then updated in place.
+    first sample of that body and then updated in place. Besides the joint
+    angles of ergo_data it carries the latest RULA/REBA partial scores
+    (rula_*, reba_*) and the alert state (alert_level, alert_description), so
+    risk can be charted next to the angles. The scores are merged into each
+    ergo_data sample: one Orion update (and one CrateDB row) per sample.
     """
 
     def __init__(self):
@@ -49,6 +53,7 @@ class OrionBridge(Node):
         # Entities known to exist in Orion; only touched by the worker thread.
         self.created = set()
         self.subs = {}
+        self.scores = orion_lib.LatestScores()
         self.worker = threading.Thread(target=self._worker_loop, daemon=True)
         self.worker.start()
 
@@ -57,18 +62,35 @@ class OrionBridge(Node):
             f"Bridge started — mirroring {hri_lib.body_topic('<body_id>', hri_lib.ERGO_DATA)}")
 
     def _add_body(self, body_id):
-        self.subs[body_id] = self.create_subscription(
-            ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
-            lambda msg: self._on_message(body_id, msg), 10)
+        self.subs[body_id] = [
+            self.create_subscription(
+                ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
+                lambda msg: self._on_message(body_id, msg), 10),
+            self._score_subscription(
+                RULAScore, hri_lib.RULA_SCORE, orion_lib.RULA_PREFIX, body_id),
+            self._score_subscription(
+                RebaScore, hri_lib.REBA_SCORE, orion_lib.REBA_PREFIX, body_id),
+            self._score_subscription(
+                ErgoAlert, hri_lib.ERGO_ALERT, orion_lib.ALERT_PREFIX, body_id),
+        ]
+
+    def _score_subscription(self, msg_type, topic, prefix, body_id):
+        def on_score(msg):
+            self.scores.update(body_id, orion_lib.prefixed_attributes(
+                prefix, {name: getattr(msg, name)
+                         for name in msg.get_fields_and_field_types()}))
+        return self.create_subscription(
+            msg_type, hri_lib.body_topic(body_id, topic), on_score, 10)
 
     def _remove_body(self, body_id):
         # The entity stays in Orion (its history is in CrateDB); only stop updating it.
-        sub = self.subs.pop(body_id, None)
-        if sub is not None:
+        for sub in self.subs.pop(body_id, []):
             self.destroy_subscription(sub)
+        self.scores.drop(body_id)
 
     def _on_message(self, body_id, msg):
         payload = {field: float(getattr(msg, field)) for field in FIELDS}
+        payload.update(self.scores.get(body_id))
         item = (body_id, payload)
         try:
             self.queue.put_nowait(item)
@@ -116,10 +138,13 @@ class OrionBridge(Node):
                 continue
             body = {field: {"type": "Property", "value": v} for field, v in payload.items()}
             try:
-                r = self.session.patch(
+                # POST /attrs (append) rather than PATCH: PATCH refuses attributes the
+                # entity does not have yet, e.g. the scores on an entity created before
+                # they were mirrored, or the first sample before any score arrived.
+                r = self.session.post(
                     f"{ORION_URL}/ngsi-ld/v1/entities/{entity_id}/attrs",
                     json=body,
-                    headers=HEADERS_PATCH,
+                    headers=HEADERS_APPEND,
                     timeout=5,
                 )
                 if r.status_code == 404:
@@ -130,7 +155,7 @@ class OrionBridge(Node):
                     self.get_logger().warning(f"Orion ← {r.status_code}: {r.text}",
                                               throttle_duration_sec=10.0)
             except requests.RequestException as e:
-                self.get_logger().warning(f"PATCH failed: {e}", throttle_duration_sec=10.0)
+                self.get_logger().warning(f"Update failed: {e}", throttle_duration_sec=10.0)
 
 
 def main(args=None):
