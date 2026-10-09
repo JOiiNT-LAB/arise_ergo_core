@@ -32,3 +32,46 @@ def test_tracked_bodies_empty_list_and_empty_ids():
     tracked.update(["a"], now=0.0)
     assert tracked.update([], now=1.0) == ([], ["a"])
     assert tracked.update([""], now=1.1) == ([], [])
+
+
+def test_min_age_keeps_a_new_id_pending_until_it_has_lived_long_enough():
+    tracked = hri_lib.TrackedBodies(removal_timeout=2.0, min_age=1.0)
+    assert tracked.update(["a"], now=0.0) == ([], [])
+    assert tracked.ids == set()
+    assert tracked.update(["a"], now=0.5) == ([], [])
+    assert tracked.update(["a"], now=1.0) == (["a"], [])
+    assert tracked.ids == {"a"}
+    assert tracked.update(["a"], now=1.1) == ([], [])
+
+
+def test_min_age_never_reports_an_id_that_flickers_away():
+    tracked = hri_lib.TrackedBodies(removal_timeout=2.0, min_age=1.0)
+    assert tracked.update(["ghost", "a"], now=0.0) == ([], [])
+    assert tracked.update(["a"], now=0.4) == ([], [])
+    assert tracked.update(["a"], now=1.0) == (["a"], [])
+    # the ghost is forgotten once it has been absent for the grace period...
+    assert tracked.update(["a"], now=2.5) == ([], [])
+    # ...and a later id with the same name starts again from zero
+    assert tracked.update(["ghost", "a"], now=3.0) == ([], [])
+    assert tracked.update(["ghost", "a"], now=3.5) == ([], [])
+    assert tracked.update(["ghost", "a"], now=4.0) == (["ghost"], [])
+
+
+def test_min_age_tolerates_a_short_gap_while_pending():
+    tracked = hri_lib.TrackedBodies(removal_timeout=2.0, min_age=1.0)
+    tracked.update(["a"], now=0.0)
+    tracked.update([], now=0.4)          # missed for a moment
+    assert tracked.update(["a"], now=1.2) == (["a"], [])
+
+
+def test_min_age_removal_is_unchanged_for_confirmed_bodies():
+    tracked = hri_lib.TrackedBodies(removal_timeout=2.0, min_age=1.0)
+    tracked.update(["a"], now=0.0)
+    tracked.update(["a"], now=1.0)
+    assert tracked.update([], now=2.0) == ([], [])
+    assert tracked.update([], now=3.5) == ([], ["a"])
+
+
+def test_default_min_age_reports_at_first_sight():
+    tracked = hri_lib.TrackedBodies(removal_timeout=2.0)
+    assert tracked.update(["a"], now=0.0) == (["a"], [])

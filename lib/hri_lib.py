@@ -50,11 +50,19 @@ class TrackedBodies:
     every node would tear down and recreate that body's publishers and
     subscriptions at frame rate. A body is dropped only after it has been
     absent from /humans/bodies/tracked for `removal_timeout` seconds.
+
+    A tracker can also emit ids that live for a fraction of a second (a brief
+    false detection, or a track reborn under a new id). `min_age` keeps such an
+    id pending: it is reported as added only once it has been present for
+    `min_age` seconds, and a pending id that disappears is forgotten without
+    ever being reported. The default 0 reports every id at its first sight.
     """
 
-    def __init__(self, removal_timeout=2.0):
+    def __init__(self, removal_timeout=2.0, min_age=0.0):
         self.removal_timeout = removal_timeout
-        self.last_seen = {}
+        self.min_age = min_age
+        self.last_seen = {}   # confirmed bodies
+        self.pending = {}     # id -> (first seen, last seen), not yet confirmed
 
     @property
     def ids(self):
@@ -63,9 +71,21 @@ class TrackedBodies:
     def update(self, ids, now):
         """Feed one /humans/bodies/tracked message; returns (added, removed)."""
         ids = {i for i in ids if i}
-        added = sorted(ids - set(self.last_seen))
-        for body_id in ids:
-            self.last_seen[body_id] = now
+        added = []
+        for body_id in sorted(ids):
+            if body_id in self.last_seen:
+                self.last_seen[body_id] = now
+                continue
+            first = self.pending.get(body_id, (now, now))[0]
+            if now - first >= self.min_age:
+                self.pending.pop(body_id, None)
+                self.last_seen[body_id] = now
+                added.append(body_id)
+            else:
+                self.pending[body_id] = (first, now)
+        for body_id in [b for b, (_, last) in self.pending.items()
+                        if b not in ids and now - last > self.removal_timeout]:
+            del self.pending[body_id]
         removed = sorted(b for b, t in self.last_seen.items()
                          if b not in ids and now - t > self.removal_timeout)
         for body_id in removed:
