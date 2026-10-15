@@ -17,6 +17,7 @@
   <depend>tf2_geometry_msgs</depend>
   <depend>hri_ergonomics_msgs</depend>
   <depend>hri_msgs</depend>
+  <depend>std_srvs</depend>
 
   <!-- Dependencies for building the Python package -->
   <buildtool_depend>ament_python</buildtool_depend>

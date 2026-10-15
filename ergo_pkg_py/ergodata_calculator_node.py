@@ -1,13 +1,38 @@
 import math
+import os
+from collections import deque
+from datetime import datetime
 import rclpy
 import numpy as np
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from lib import ergo_lib as erg
 from lib import hri_lib
+from lib import posture_lib as pl
 from hri_ergonomics_msgs.msg import ErgoData
+from hri_msgs.msg import Skeleton2D
+from sensor_msgs.msg import CameraInfo, Image
+from std_srvs.srv import Trigger
 from ergo_pkg_py.body_tracker import BodyTracker
 from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException
+
+# A measured posture older than this is not used: the angles fall back to
+# those of the body URDF of hri_body_detect (upright trunk and neck, arms from
+# its inverse kinematics).
+POSTURE_TIMEOUT = rclpy.duration.Duration(seconds=pl.MEASURE_HOLD)
+# Depth images kept to pair each skeleton with the depth taken at its time.
+DEPTH_QUEUE_SIZE = 10
+# Supported depth encodings: pixel type and scale to metres.
+DEPTH_ENCODINGS = {
+    "16UC1": (np.uint16, 0.001),
+    "mono16": (np.uint16, 0.001),
+    "32FC1": (np.float32, 1.0),
+}
+
+
+def stamp_to_sec(stamp):
+    return stamp.sec + stamp.nanosec * 1e-9
 
 def tf_diff(tf1, tf2):
     """
@@ -25,6 +50,11 @@ def tf_position_to_numpy(tf):
     translation = np.array([tf.translation.x, tf.translation.y, tf.translation.z])
     rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
     return translation
+
+def tf_z_axis(tf):
+    """z axis of the child frame of a Transform, expressed in its parent frame."""
+    x, y, z, w = tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w
+    return np.array([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)])
 
 # Value of the arm abduction/outline/midline angles when the projected arm (or
 # wrist) vector vanishes, i.e. the segment is parallel to the spine (arm hanging
@@ -58,11 +88,24 @@ class BodyState:
     def __init__(self, publisher):
         self.publisher = publisher
         self.positions = {link: np.zeros(3) for link in LINKS}
+        # axis of the head (z of p_head_<id>) in the torso_<id> frame, if known
+        self.head_up = None
         self.msg = ErgoData()
         self.stamp = None
         # origin of body_<id> in the fixed reference frame, now and one cycle ago
         self.origin = None
         self.last_origin = None
+        # trunk and neck measured from skeleton2d and the depth image (see
+        # posture_lib): smoothed, minus the neutral posture reference, and when
+        # it was taken; `neutral` calibrates the reference while there is none
+        self.skeleton_sub = None
+        self.smoother = pl.PostureSmoother()
+        self.neutral = pl.NeutralPosture()
+        self.posture = None
+        self.posture_time = None
+        # arm angles (posture_lib.ARM_FIELDS) measured likewise, smoothed
+        self.arm_smoother = pl.PostureSmoother(len(pl.ARM_FIELDS))
+        self.arms = None
 
 
 class ErgoDataCalculator(Node):
@@ -75,6 +118,20 @@ class ErgoDataCalculator(Node):
         # follows the person (REP-155: origin between the hips), so displacements
         # measured inside it are ~0; hri_body_detect parents it to the camera.
         self.declare_parameter('reference_frame', 'camera_link')
+        # Neutral posture reference (see posture_lib.save_reference): loaded at
+        # start; if missing, taken from the first person standing still and saved.
+        self.declare_parameter('posture_reference_file', '')
+        self.reference = self.load_reference()
+
+        # Depth image aligned to the color image the skeletons are detected in.
+        self.depth_images = deque(maxlen=DEPTH_QUEUE_SIZE)
+        self.depth_k = None
+        self.create_subscription(
+            Image, 'depth_image', self.depth_images.append, qos_profile_sensor_data)
+        self.create_subscription(
+            CameraInfo, 'depth_info', self.on_depth_info, qos_profile_sensor_data)
+        self.create_service(Trigger, '~/recalibrate_posture', self.recalibrate_posture)
+
         self.bodies = {}
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
         self.timer = self.create_timer(0.1, self.timer_callback)
@@ -82,12 +139,119 @@ class ErgoDataCalculator(Node):
     def _add_body(self, body_id):
         pub = self.create_publisher(
             ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA), 10)
-        self.bodies[body_id] = BodyState(pub)
+        body = BodyState(pub)
+        body.skeleton_sub = self.create_subscription(
+            Skeleton2D, hri_lib.body_topic(body_id, "skeleton2d"),
+            lambda msg: self.on_skeleton(body_id, msg), 1)
+        self.bodies[body_id] = body
 
     def _remove_body(self, body_id):
         body = self.bodies.pop(body_id, None)
         if body is not None:
             self.destroy_publisher(body.publisher)
+            self.destroy_subscription(body.skeleton_sub)
+
+    def on_depth_info(self, msg):
+        self.depth_k = list(msg.k)
+
+    def depth_at_time(self, stamp):
+        """(depth image as an array, scale to metres) closest in time to `stamp`."""
+        if not self.depth_images:
+            return None
+        t = stamp_to_sec(stamp)
+        msg = min(self.depth_images, key=lambda m: abs(stamp_to_sec(m.header.stamp) - t))
+        if msg.encoding not in DEPTH_ENCODINGS:
+            self.get_logger().warning(
+                f"Unsupported depth encoding {msg.encoding}",
+                throttle_duration_sec=10.0)
+            return None
+        dtype, scale = DEPTH_ENCODINGS[msg.encoding]
+        dtype = np.dtype(dtype).newbyteorder('>' if msg.is_bigendian else '<')
+        image = np.frombuffer(msg.data, dtype=dtype).reshape(
+            msg.height, msg.step // dtype.itemsize)[:, :msg.width]
+        return image, scale
+
+    def on_skeleton(self, body_id, msg):
+        """Measures the trunk and neck of a body from its 2D skeleton and the depth."""
+        body = self.bodies.get(body_id)
+        depth = self.depth_at_time(msg.header.stamp)
+        if body is None or depth is None or self.depth_k is None:
+            if body is not None:
+                self.get_logger().warning(
+                    "No depth image or depth camera info: trunk and neck not measured",
+                    throttle_duration_sec=10.0)
+            return
+        points = pl.skeleton_points(
+            [(p.x, p.y, p.c) for p in msg.skeleton], depth[0], self.depth_k, depth[1])
+        if points is None:
+            self.get_logger().warning(
+                f"Body {body_id}: hips or shoulders not visible, trunk and neck "
+                "not measured", throttle_duration_sec=10.0)
+            return
+        measured = pl.compute_posture(points)
+        t = stamp_to_sec(msg.header.stamp)
+        arms = pl.compute_arm_angles(points)
+        if np.isnan(measured[pl.TRUNK_FLEXION]):
+            arms[:] = np.nan  # relative to a trunk that is not measured
+        body.arms = body.arm_smoother(t, arms)
+        body.posture_time = self.get_clock().now()
+        if self.reference is None:
+            if not body.neutral.add(t, measured):
+                self.get_logger().info(
+                    "No posture reference yet: trunk and neck are measured once a "
+                    "person has stood still, upright and facing the camera, for "
+                    f"{pl.CALIBRATION_DURATION:.0f} s", throttle_duration_sec=5.0)
+                return
+            self.set_reference(body.neutral.value, body_id)
+        body.posture = body.smoother(t, pl.relative_posture(measured, self.reference))
+
+    def load_reference(self):
+        path = self.get_parameter('posture_reference_file').value
+        if not path:
+            return None
+        try:
+            reference = pl.load_reference(path)
+        except ValueError as e:
+            self.get_logger().error(f"Posture reference ignored: {e}")
+            return None
+        if reference is not None:
+            self.get_logger().info(
+                f"Posture reference loaded from {path}: {reference.tolist()}")
+        return reference
+
+    def set_reference(self, reference, body_id):
+        """Uses (and saves) the neutral posture of `body_id` as the reference."""
+        self.reference = reference
+        for body in self.bodies.values():
+            body.neutral.reset()
+        message = (f"Posture reference taken from body {body_id}: "
+                   f"{np.round(reference, 1).tolist()} (trunk flexion, trunk side "
+                   "bending, neck flexion, neck side bending)")
+        path = self.get_parameter('posture_reference_file').value
+        if path:
+            try:
+                pl.save_reference(path, reference, body=body_id,
+                                  date=datetime.now().isoformat(timespec='seconds'))
+                message += f", saved to {path}"
+            except OSError as e:
+                message += f", NOT saved to {path}: {e}"
+        self.get_logger().info(message)
+
+    def recalibrate_posture(self, request, response):
+        """Drops the posture reference: the next person standing still sets it."""
+        self.reference = None
+        for body in self.bodies.values():
+            body.neutral.reset()
+            body.posture = None
+        path = self.get_parameter('posture_reference_file').value
+        if path and os.path.exists(path):
+            os.remove(path)
+        response.success = True
+        response.message = (
+            "Posture reference dropped: the next person standing still, upright and "
+            "facing the camera sets the new one")
+        self.get_logger().info(response.message)
+        return response
 
     def timer_callback(self):
         for body_id, body in self.bodies.items():
@@ -131,6 +295,16 @@ class ErgoDataCalculator(Node):
                     f"Could not transform {link} of body {body_id}: {ex}",
                     throttle_duration_sec=5.0)
                 return False
+        # The head orientation of the URDF (p_head link); None without it (the
+        # test fixture publishes only LINKS).
+        try:
+            transform = self.tf_buffer.lookup_transform(
+                hri_lib.link_frame("torso", body_id),
+                hri_lib.link_frame("p_head", body_id),
+                rclpy.time.Time())
+            body.head_up = tf_z_axis(transform.transform)
+        except TransformException:
+            body.head_up = None
         return True
 
     def compute_ergonomic_angles(self, body):
@@ -227,18 +401,20 @@ class ErgoDataCalculator(Node):
         msg.left_wrist_angle = 0.0 # erg.angle(vWristLeftHandLeft, vElbowLeftWristLeft)
         msg.right_wrist_angle = 0.0 # erg.angle(vWristRightHandRight, vElbowRightWristRight)
 
-        # Neck position
-
         # the value (18.43...) is the angle offset due to the relative
         # position of the head link with respect to the torso link
-        msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
         msg.neck_frontal_angle = erg.angle(vNeckHead, nFrontal) - 18.434948822922017
 
-        # NEEDS FIXING??
-        msg.neck_bending_angle = erg.angle(
-            erg.project_vector_on_plane(vNeckHead, nSagittal),
-            vNeckHead
-        )
+        # Neck position: flexion positive forward and negative in extension; the
+        # side bending angle is 90 for a head upright in the frontal plane.
+        if body.head_up is not None:
+            # from the head axis in the torso frame (x forward, y left, z up)
+            msg.neck_angle = math.degrees(math.atan2(body.head_up[0], body.head_up[2]))
+            msg.neck_bending_angle = erg.angle(body.head_up, np.array([0.0, 1.0, 0.0]))
+        else:
+            # no head orientation (test fixture): from the head and torso links
+            msg.neck_angle = erg.angle(vPelvisSpineChest, vNeckHead) - 18.434948822922017
+            msg.neck_bending_angle = erg.angle(vNeckHead, nSagittal)
 
         # Trunk position
         # nFloor = np.array([0, 1, 0])
@@ -249,6 +425,24 @@ class ErgoDataCalculator(Node):
             erg.project_vector_on_plane(vHipLeftHipRight, nTransverse),
             erg.project_vector_on_plane(vShoulderLeftShoulderRight, nTransverse)
         )
+
+        # The URDF of hri_body_detect is always upright and its arms come from
+        # inverse kinematics of a fixed-size body: use the angles measured from
+        # the skeleton and the depth image when available.
+        if body.posture_time is not None and \
+                self.get_clock().now() - body.posture_time < POSTURE_TIMEOUT:
+            for field, angle in zip(pl.ARM_FIELDS, body.arms):
+                if not math.isnan(angle):
+                    setattr(msg, field, float(angle))
+        if body.posture is not None and body.posture_time is not None and \
+                self.get_clock().now() - body.posture_time < POSTURE_TIMEOUT:
+            posture = body.posture
+            if not math.isnan(posture[pl.TRUNK_FLEXION]):
+                msg.trunk_angle = abs(posture[pl.TRUNK_FLEXION])
+                msg.trunk_bending_angle = 90.0 - posture[pl.TRUNK_SIDE_BENDING]
+            if not math.isnan(posture[pl.NECK_FLEXION]):
+                msg.neck_angle = posture[pl.NECK_FLEXION]
+                msg.neck_bending_angle = 90.0 - posture[pl.NECK_SIDE_BENDING]
 
         # Leg positioin
         msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)

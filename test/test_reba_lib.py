@@ -5,7 +5,8 @@ import pytest
 from lib import reba_lib as rb
 
 
-@pytest.mark.parametrize("angle,expected", [(0, 1), (20, 1), (21, 2), (-5, 2)])
+@pytest.mark.parametrize("angle,expected", [
+    (0, 1), (-4.263256414560601e-14, 1), (-3, 1), (20, 1), (21, 2), (-5, 2)])
 def test_compute_neck_position(angle, expected):
     assert rb.compute_neck_position(angle) == expected
 

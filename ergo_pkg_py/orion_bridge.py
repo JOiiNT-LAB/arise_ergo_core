@@ -42,6 +42,10 @@ class OrionBridge(Node):
     (rula_*, reba_*) and the alert state (alert_level, alert_description), so
     risk can be charted next to the angles. The scores are merged into each
     ergo_data sample: one Orion update (and one CrateDB row) per sample.
+
+    With the parameter `entity_name` set (single_body mode), every body is written
+    to the same entity, urn:ngsi-ld:ErgoData:<entity_name>: the tracker may change
+    the id of the one person followed, but Orion keeps a single entity for them.
     """
 
     def __init__(self):
@@ -54,12 +58,17 @@ class OrionBridge(Node):
         self.created = set()
         self.subs = {}
         self.scores = orion_lib.LatestScores()
+        self.declare_parameter('entity_name', '')
         self.worker = threading.Thread(target=self._worker_loop, daemon=True)
         self.worker.start()
 
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
         self.get_logger().info(
             f"Bridge started — mirroring {hri_lib.body_topic('<body_id>', hri_lib.ERGO_DATA)}")
+
+    def _entity_id(self, body_id):
+        name = self.get_parameter('entity_name').value
+        return hri_lib.entity_id(name or body_id)
 
     def _add_body(self, body_id):
         self.subs[body_id] = [
@@ -133,7 +142,7 @@ class OrionBridge(Node):
     def _worker_loop(self):
         while True:
             body_id, payload = self.queue.get()
-            entity_id = hri_lib.entity_id(body_id)
+            entity_id = self._entity_id(body_id)
             if not self._ensure_entity(entity_id):
                 continue
             body = {field: {"type": "Property", "value": v} for field, v in payload.items()}

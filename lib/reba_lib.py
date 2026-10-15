@@ -69,7 +69,7 @@ TABLE_C = np.array([
 
 
 def compute_neck_position(angle):
-    if 0 <= angle <= 20:
+    if -rl.NECK_EXTENSION_TOLERANCE < angle <= 20:
         return 1
     return 2  # extension (negative) or >20 deg flexion
 

@@ -1,6 +1,45 @@
 import numpy as np
 from math import sin, cos, radians
 
+# Degrees of neck extension still scored as a neutral neck (see compute_step9a).
+NECK_EXTENSION_TOLERANCE = 5
+
+# Upper arm abduction (step 1, +1): an arm raised at least this much (deg)...
+ABDUCTION_MIN_ELEVATION = 20
+# ...pointing more to the side than forward (see compute_step1_arm_abducted).
+ABDUCTION_MIN_ANGLE = 135
+
+# Muscle use (steps 6 and 13, +1): a posture held for longer than
+# STATIC_POSTURE_DURATION seconds, each of STATIC_POSTURE_ANGLES staying within
+# STATIC_POSTURE_TOLERANCE degrees of where it was. Repeated actions (4 times a
+# minute or more), the other muscle use case, are not detected.
+STATIC_POSTURE_DURATION = 60.0
+STATIC_POSTURE_TOLERANCE = 15.0
+STATIC_POSTURE_ANGLES = (
+    "trunk_angle", "neck_angle",
+    "left_arm_angle", "right_arm_angle",
+    "left_elbow_angle", "right_elbow_angle",
+)
+
+
+class StaticPosture:
+    """Tells whether a body has held its posture long enough to load the muscles."""
+
+    def __init__(self, duration=STATIC_POSTURE_DURATION,
+                 tolerance=STATIC_POSTURE_TOLERANCE):
+        self.duration = duration
+        self.tolerance = tolerance
+        self.reference = None
+        self.since = None
+
+    def update(self, t, ergo_msg):
+        """Feeds the ErgoData taken at time `t` (s); True if the posture is static."""
+        angles = np.array([getattr(ergo_msg, name) for name in STATIC_POSTURE_ANGLES])
+        if self.reference is None or \
+                np.abs(angles - self.reference).max() > self.tolerance:
+            self.reference, self.since = angles, t
+        return t - self.since > self.duration
+
 TABLE_A = np.array([
     [[[1, 2], [2, 2], [2, 3], [3, 3]],
         [[2, 2], [2, 2], [3, 3], [3, 3]],
@@ -42,7 +81,9 @@ TABLE_C = np.array([
     [5, 5, 6, 7, 7, 7, 7]
 ])
 
-def compute_score(ergo_msg):
+def compute_score(ergo_msg, muscle_use=0):
+    """RULA score of an ErgoData; `muscle_use` is 1 for a mainly static
+    posture (see StaticPosture), added to the arm and to the neck/trunk scores."""
     from hri_ergonomics_msgs.msg import RULAScore
 
     rs_msg = RULAScore()
@@ -51,13 +92,10 @@ def compute_score(ergo_msg):
     step1a_left = compute_step1a(180 - ergo_msg.left_arm_angle)
     step1a_right = compute_step1a(180 - ergo_msg.right_arm_angle)
 
-    # #######################################################
-    # DANIEL: this isn't used
-    # Compute arm abduction values
-    left_abducted = 0;  # int leftAbducted = ComputeStep1ArmAbducted(data.LeftArmAngle, data.LeftArmAbductionAngle);
-    right_abducted = 0; # int rightAbducted = ComputeStep1ArmAbducted(data.RightArmAngle, 180 - data.RightArmAbductionAngle);
-    abducted = max(left_abducted + right_abducted, 1)
-    # #######################################################
+    left_abducted = compute_step1_arm_abducted(
+        ergo_msg.left_arm_angle, ergo_msg.left_arm_abduction_angle)
+    right_abducted = compute_step1_arm_abducted(
+        ergo_msg.right_arm_angle, ergo_msg.right_arm_abduction_angle)
 
     shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
     shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
@@ -103,7 +141,7 @@ def compute_score(ergo_msg):
     posture_score_a = TABLE_A[upper_arm_score - 1][lower_arm_score - 1][wrist_score - 1][wrist_twist_score - 1]
 
     # Step 6-7-8
-    muscle_use_score  = 0
+    muscle_use_score  = muscle_use
     force_load_score  = int(ergo_msg.external_load)
     wrist_arm_score   = posture_score_a + muscle_use_score + force_load_score
 
@@ -114,7 +152,8 @@ def compute_score(ergo_msg):
     step9a          = compute_step9a(ergo_msg.neck_angle)
 
     
-    neck_bending    = 1 if (90 - ergo_msg.neck_bending_angle) >= 9 else 0
+    # neck_bending_angle is 90 for a head upright in the frontal plane
+    neck_bending    = 1 if abs(90 - ergo_msg.neck_bending_angle) >= 9 else 0
     neck_twisted    = 0
 
     neck_score      = step9a + neck_bending + neck_twisted
@@ -180,7 +219,15 @@ def compute_step1_shoulder_raised(angle):
     return 1 if angle >= 97 else 0
 
 def compute_step1_arm_abducted(arm_angle, abduction_angle):
-    return 1 if arm_angle < 145 and abduction_angle < 15 else 0
+    """1 if the upper arm is raised and points more to the side than forward.
+
+    `arm_angle` is 180 with the arm hanging; `abduction_angle` is the
+    horizontal direction of the arm from the line towards the other shoulder:
+    90 forward, 180 straight out to the side (ergodata_calculator).
+    """
+    elevation = 180 - arm_angle
+    return 1 if elevation >= ABDUCTION_MIN_ELEVATION and \
+        abduction_angle >= ABDUCTION_MIN_ANGLE else 0
 
 def compute_step2a(angle):
     if angle > 100:
@@ -209,7 +256,9 @@ def compute_step3a(angle):
         return 3
 
 def compute_step9a(angle):
-    if 0 <= angle < 15:
+    # Neck flexion just below zero is measurement noise around the neutral
+    # posture, not extension.
+    if -NECK_EXTENSION_TOLERANCE < angle < 15:
         return 1
     elif 15 <= angle < 30:
         return 2

@@ -13,6 +13,8 @@ manager (e.g. hri_person_manager) in the pipeline.
 """
 
 TRACKED_TOPIC = "/humans/bodies/tracked"
+# Ids filtered down to the one body to follow (body_selector, single_body mode).
+SELECTED_TOPIC = "/humans/bodies/selected"
 
 ERGO_DATA = "ergo_data"
 RULA_SCORE = "rula_score"

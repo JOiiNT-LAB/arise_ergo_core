@@ -20,13 +20,16 @@ class RulaCalculator(Node):
     def _add_body(self, body_id):
         pub = self.create_publisher(
             RULAScore, hri_lib.body_topic(body_id, hri_lib.RULA_SCORE), 10)
+        static = rl.StaticPosture()
         sub = self.create_subscription(
             ErgoData, hri_lib.body_topic(body_id, hri_lib.ERGO_DATA),
-            lambda msg: self._publish_score(pub, msg), 10)
+            lambda msg: self._publish_score(pub, static, msg), 10)
         self.bodies[body_id] = (sub, pub)
 
-    def _publish_score(self, pub, ergo_msg):
-        score = rl.compute_score(ergo_msg)
+    def _publish_score(self, pub, static, ergo_msg):
+        t = ergo_msg.header.stamp.sec + ergo_msg.header.stamp.nanosec * 1e-9
+        muscle_use = 1 if static.update(t, ergo_msg) else 0
+        score = rl.compute_score(ergo_msg, muscle_use)
         score.header = ergo_msg.header
         pub.publish(score)
 
