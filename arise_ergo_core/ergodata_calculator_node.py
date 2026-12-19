@@ -476,10 +476,14 @@ def main():
     rclpy.init()
 
     ergo_data_calculator = ErgoDataCalculator()
-    rclpy.spin(ergo_data_calculator)
-
-    ergo_data_calculator.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(ergo_data_calculator)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        ergo_data_calculator.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 if __name__ == '__main__':
     main()
