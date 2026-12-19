@@ -3,9 +3,9 @@ import threading
 import rclpy
 from rclpy.node import Node
 import requests
-from hri_ergonomics_msgs.msg import ErgoAlert, ErgoData, RebaScore, RULAScore
-from lib import hri_lib, orion_lib
-from ergo_pkg_py.body_tracker import BodyTracker
+from arise_ergo_msgs.msg import ErgoAlert, ErgoData, RebaScore, RULAScore
+from arise_ergo_core.lib import hri_lib, orion_lib
+from arise_ergo_core.body_tracker import BodyTracker
 
 ORION_URL = "http://127.0.0.1:1026"
 CORE_CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"

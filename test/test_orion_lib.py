@@ -1,4 +1,4 @@
-from lib import orion_lib
+from arise_ergo_core.lib import orion_lib
 
 
 def test_prefixed_attributes_flattens_under_the_prefix():

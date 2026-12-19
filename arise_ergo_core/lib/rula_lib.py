@@ -84,7 +84,7 @@ TABLE_C = np.array([
 def compute_score(ergo_msg, muscle_use=0):
     """RULA score of an ErgoData; `muscle_use` is 1 for a mainly static
     posture (see StaticPosture), added to the arm and to the neck/trunk scores."""
-    from hri_ergonomics_msgs.msg import RULAScore
+    from arise_ergo_msgs.msg import RULAScore
 
     rs_msg = RULAScore()
 

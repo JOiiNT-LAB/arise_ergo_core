@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <package format="2">
-  <name>ergo_pkg_py</name>
-  <version>0.0.1</version>
-  <description>Ergo data processing for RULA score calculation</description>
+  <name>arise_ergo_core</name>
+  <version>2.0.0</version>
+  <description>ARISE Ergo: joint angles, RULA/REBA scores, alerts and the Orion bridge, per ROS4HRI body</description>
 
-  <maintainer email="your_email@example.com">Your Name</maintainer>
+  <maintainer email="mario.corsanici@intellimech.it">JOiiNT Lab</maintainer>
   <license>Apache-2.0</license>
 
   <!-- Required dependencies -->
@@ -15,7 +15,7 @@
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
   <depend>tf2_geometry_msgs</depend>
-  <depend>hri_ergonomics_msgs</depend>
+  <depend>arise_ergo_msgs</depend>
   <depend>hri_msgs</depend>
   <depend>std_srvs</depend>
 

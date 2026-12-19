@@ -1,6 +1,6 @@
 import pytest
 
-from lib import alert_lib
+from arise_ergo_core.lib import alert_lib
 
 
 @pytest.mark.parametrize("score,expected", [

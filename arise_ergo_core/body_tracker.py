@@ -1,5 +1,5 @@
 from hri_msgs.msg import IdsList
-from lib import hri_lib
+from arise_ergo_core.lib import hri_lib
 
 
 class BodyTracker:

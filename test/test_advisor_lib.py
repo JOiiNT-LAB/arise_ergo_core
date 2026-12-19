@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lib import advisor_lib, alert_lib
+from arise_ergo_core.lib import advisor_lib, alert_lib
 
 
 def make_rula(upper_arm=1, trunk=1, neck=1, lower_arm=1, wrist=1, leg=1):

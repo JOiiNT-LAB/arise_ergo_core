@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pytest
 
-from lib import posture_lib as pl
+from arise_ergo_core.lib import posture_lib as pl
 
 # Intrinsics of a 640x480 camera (CameraInfo k, row-major).
 K = [600.0, 0.0, 320.0, 0.0, 600.0, 240.0, 0.0, 0.0, 1.0]

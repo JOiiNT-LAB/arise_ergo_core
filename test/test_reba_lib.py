@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lib import reba_lib as rb
+from arise_ergo_core.lib import reba_lib as rb
 
 
 @pytest.mark.parametrize("angle,expected", [
@@ -52,6 +52,6 @@ def _neutral_ergo_data():
 
 
 def test_compute_score_returns_a_reba_score_message():
-    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     score = rb.compute_score(_neutral_ergo_data())
     assert 1 <= score.full <= 15

@@ -9,7 +9,7 @@ deterministic text from the same inputs.
 
 import json
 
-from lib import alert_lib
+from arise_ergo_core.lib import alert_lib
 
 # RULA partial score -> (maximum value on the worksheet, readable label, how to
 # read the posture angles behind it). The angle extractors convert the

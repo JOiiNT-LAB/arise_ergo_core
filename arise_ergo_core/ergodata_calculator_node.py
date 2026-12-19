@@ -6,14 +6,14 @@ import rclpy
 import numpy as np
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from lib import ergo_lib as erg
-from lib import hri_lib
-from lib import posture_lib as pl
-from hri_ergonomics_msgs.msg import ErgoData
+from arise_ergo_core.lib import ergo_lib as erg
+from arise_ergo_core.lib import hri_lib
+from arise_ergo_core.lib import posture_lib as pl
+from arise_ergo_msgs.msg import ErgoData
 from hri_msgs.msg import Skeleton2D
 from sensor_msgs.msg import CameraInfo, Image
 from std_srvs.srv import Trigger
-from ergo_pkg_py.body_tracker import BodyTracker
+from arise_ergo_core.body_tracker import BodyTracker
 from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException
 

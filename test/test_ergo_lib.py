@@ -1,6 +1,6 @@
 import pytest
 
-from lib import ergo_lib
+from arise_ergo_core.lib import ergo_lib
 
 
 def test_project_vector_on_plane_removes_normal_component():

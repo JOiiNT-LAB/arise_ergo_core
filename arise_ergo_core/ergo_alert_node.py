@@ -1,8 +1,8 @@
 import rclpy
-from lib import alert_lib, hri_lib
+from arise_ergo_core.lib import alert_lib, hri_lib
 from rclpy.node import Node
-from hri_ergonomics_msgs.msg import ErgoAlert, RULAScore
-from ergo_pkg_py.body_tracker import BodyTracker
+from arise_ergo_msgs.msg import ErgoAlert, RULAScore
+from arise_ergo_core.body_tracker import BodyTracker
 
 
 class ErgoAlertNode(Node):

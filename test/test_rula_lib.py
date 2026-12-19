@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from lib import rula_lib as rl
+from arise_ergo_core.lib import rula_lib as rl
 
 
 @pytest.mark.parametrize("angle,expected", [(100, 4), (60, 3), (30, 2), (-30, 2), (10, 1)])
@@ -83,13 +83,13 @@ def _neutral_ergo_data():
 
 
 def test_compute_score_returns_a_rula_score_message():
-    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     score = rl.compute_score(_neutral_ergo_data())
     assert 1 <= score.full <= 7
 
 
 def test_muscle_use_raises_the_arm_and_the_neck_trunk_scores():
-    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     data = _neutral_ergo_data()
     still, static = rl.compute_score(data), rl.compute_score(data, muscle_use=1)
     assert static.wrist_arm == still.wrist_arm + 1
@@ -102,7 +102,7 @@ def test_muscle_use_raises_the_arm_and_the_neck_trunk_scores():
     (170, 0, 7),  # arms raised out to the side
 ])
 def test_bent_posture_with_raised_arms_reaches_rula_7(abduction_angle, muscle_use, expected):
-    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     data = _neutral_ergo_data()
     data.trunk_angle, data.neck_angle = 54, -30
     data.left_arm_angle = data.right_arm_angle = 80
@@ -133,7 +133,7 @@ def test_static_posture_restarts_when_the_posture_changes():
 
 @pytest.mark.parametrize("bending_angle,expected_neck", [(90, 1), (70, 2), (110, 2)])
 def test_compute_score_adds_neck_side_bending_on_either_side(bending_angle, expected_neck):
-    pytest.importorskip("hri_ergonomics_msgs", reason="requires the built hri_ergonomics_msgs ROS interfaces")
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     data = _neutral_ergo_data()
     data.neck_bending_angle = bending_angle
     assert rl.compute_score(data).neck == expected_neck

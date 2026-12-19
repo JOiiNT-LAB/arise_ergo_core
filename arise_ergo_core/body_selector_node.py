@@ -5,8 +5,8 @@ from hri_msgs.msg import IdsList
 from rclpy.node import Node
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from lib import hri_lib
-from lib.selector_lib import BodySelector
+from arise_ergo_core.lib import hri_lib
+from arise_ergo_core.lib.selector_lib import BodySelector
 
 
 class BodySelectorNode(Node):

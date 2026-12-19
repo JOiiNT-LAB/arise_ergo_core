@@ -14,7 +14,7 @@
 
 import numpy as np
 
-from lib import rula_lib as rl
+from arise_ergo_core.lib import rula_lib as rl
 
 TABLE_A = np.array([
     # Neck = 1
@@ -116,7 +116,7 @@ def compute_wrist_score(angle):
 
 
 def compute_score(ergo_msg):
-    from hri_ergonomics_msgs.msg import RebaScore
+    from arise_ergo_msgs.msg import RebaScore
 
     rs_msg = RebaScore()
 

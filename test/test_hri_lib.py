@@ -1,4 +1,4 @@
-from lib import hri_lib
+from arise_ergo_core.lib import hri_lib
 
 
 def test_names_follow_ros4hri_conventions():

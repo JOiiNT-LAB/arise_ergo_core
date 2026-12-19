@@ -1,4 +1,4 @@
-from lib.selector_lib import BodySelector
+from arise_ergo_core.lib.selector_lib import BodySelector
 
 
 def test_picks_the_nearest_body():

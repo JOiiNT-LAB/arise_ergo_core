@@ -3,10 +3,10 @@ import threading
 
 import rclpy
 import requests
-from lib import advisor_lib, alert_lib, hri_lib
+from arise_ergo_core.lib import advisor_lib, alert_lib, hri_lib
 from rclpy.node import Node
-from hri_ergonomics_msgs.msg import ErgoAdvice, ErgoAlert, ErgoData, RULAScore
-from ergo_pkg_py.body_tracker import BodyTracker
+from arise_ergo_msgs.msg import ErgoAdvice, ErgoAlert, ErgoData, RULAScore
+from arise_ergo_core.body_tracker import BodyTracker
 
 
 class ErgoAdvisorNode(Node):

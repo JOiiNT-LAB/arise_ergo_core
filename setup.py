@@ -1,16 +1,11 @@
 from setuptools import find_packages, setup
 
-package_name = 'ergo_pkg_py'
+package_name = 'arise_ergo_core'
 
 setup(
     name=package_name,
-    version='0.0.0',
-    # packages=find_packages(include=['ergo_pkg_py', 'lib', 'lib.*']),  # Include 'lib' and its submodules
+    version='2.0.0',
     packages=find_packages(exclude=['test']),
-    # package_dir={
-    #     'lib': 'lib',  # Declares "lib" as a package
-    # },
-    package_dir={}, # LEAVE IT EMPTY or remove it entirely
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),  # Register your package
@@ -20,18 +15,18 @@ setup(
     zip_safe=True,
     maintainer='arise',
     maintainer_email='mario.corsanici@gmail.com',
-    description='Ergo data processing for RULA score calculation',  # Replace TODO with actual description
+    description='ARISE Ergo: joint angles, RULA/REBA scores, alerts and the Orion bridge, per ROS4HRI body',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'ergodata_calculator = ergo_pkg_py.ergodata_calculator_node:main',
-            'rula_calculator = ergo_pkg_py.rula_calculator_node:main',
-            'reba_calculator = ergo_pkg_py.reba_calculator_node:main',
-            'orion_bridge = ergo_pkg_py.orion_bridge:main',
-            'body_selector = ergo_pkg_py.body_selector_node:main',
-            'ergo_alert = ergo_pkg_py.ergo_alert_node:main',
-            'ergo_advisor = ergo_pkg_py.ergo_advisor_node:main',
+            'ergodata_calculator = arise_ergo_core.ergodata_calculator_node:main',
+            'rula_calculator = arise_ergo_core.rula_calculator_node:main',
+            'reba_calculator = arise_ergo_core.reba_calculator_node:main',
+            'orion_bridge = arise_ergo_core.orion_bridge:main',
+            'body_selector = arise_ergo_core.body_selector_node:main',
+            'ergo_alert = arise_ergo_core.ergo_alert_node:main',
+            'ergo_advisor = arise_ergo_core.ergo_advisor_node:main',
         ],
     },
 )
