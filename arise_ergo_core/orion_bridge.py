@@ -46,6 +46,10 @@ class OrionBridge(Node):
     With the parameter `entity_name` set (single_body mode), every body is written
     to the same entity, urn:ngsi-ld:ErgoData:<entity_name>: the tracker may change
     the id of the one person followed, but Orion keeps a single entity for them.
+
+    With the parameter `tenant` set, every request carries `NGSILD-Tenant: <tenant>`
+    (empty: Orion's default tenant). QuantumLeap then stores the history in the
+    CrateDB schema mt<tenant>.
     """
 
     def __init__(self):
@@ -59,12 +63,16 @@ class OrionBridge(Node):
         self.subs = {}
         self.scores = orion_lib.LatestScores()
         self.declare_parameter('entity_name', '')
+        tenant = self.declare_parameter('tenant', '').value
+        if tenant:
+            self.session.headers['NGSILD-Tenant'] = tenant
         self.worker = threading.Thread(target=self._worker_loop, daemon=True)
         self.worker.start()
 
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
         self.get_logger().info(
-            f"Bridge started — mirroring {hri_lib.body_topic('<body_id>', hri_lib.ERGO_DATA)}")
+            f"Bridge started — mirroring {hri_lib.body_topic('<body_id>', hri_lib.ERGO_DATA)}"
+            f" to {ORION_URL}, tenant '{tenant or 'default'}'")
 
     def _entity_id(self, body_id):
         name = self.get_parameter('entity_name').value
