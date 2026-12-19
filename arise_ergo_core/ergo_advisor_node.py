@@ -25,7 +25,7 @@ class ErgoAdvisorNode(Node):
         super().__init__('ergo_advisor')
 
         self.declare_parameter('llm_url', 'http://127.0.0.1:11434')
-        self.declare_parameter('model', 'qwen2.5:7b-instruct')
+        self.declare_parameter('model', 'gemma4:12b')
         self.declare_parameter('timeout_s', 20.0)
         self.declare_parameter('language', 'en')
 

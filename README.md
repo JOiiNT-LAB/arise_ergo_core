@@ -46,7 +46,7 @@ Parameters:
 | `ergodata_calculator` | `reference_frame` | `camera_link` | fixed frame in which the movement of `body_<body_id>` gives `speed` |
 | `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
 | `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
-| `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `qwen2.5:7b-instruct`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
+| `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `gemma4:12b`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
 `orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
 
