@@ -1,4 +1,4 @@
-# hri_ergonomics_msgs
+# arise_ergo_msgs
 
 Ergonomic assessment interfaces for the ARISE Ergo pipeline, designed as an
 extension of [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html).
@@ -15,4 +15,20 @@ published in the body namespace.
 | `ErgoAlert` | `/humans/bodies/<body_id>/ergo_alert` | OK / WARNING / CRITICAL, sent on level change |
 | `ErgoAdvice` | `/humans/bodies/<body_id>/ergo_advice` | explanation + recommendation for an alert |
 
-The message definitions were previously part of `jntlb_fwk_msgs`.
+## Build
+
+```bash
+git clone https://github.com/JOiiNT-LAB/arise_ergo_msgs.git src/arise_ergo_msgs
+colcon build --packages-select arise_ergo_msgs
+```
+
+Depends only on `std_msgs`. Used by `arise_ergo_core`; the `arise_ergo` repository brings both in
+as submodules.
+
+## History
+
+Until v1.0.0 the package was `hri_ergonomics_msgs`, inside the `arise_ergo_dckr` repository
+(`components/hri_ergonomics_msgs`); before that the definitions were part of `jntlb_fwk_msgs`.
+Version 2.0.0 renames the package only: the message definitions are unchanged, so a v1 bag reads
+with the new types once the type name is mapped (`hri_ergonomics_msgs/msg/X` →
+`arise_ergo_msgs/msg/X`).
