@@ -10,11 +10,11 @@
 
 # Description:
 
-`ergo_pkg_py` is a ROS 2 (Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
+`arise_ergo_core` (formerly `ergo_pkg_py`) is a ROS 2 (Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
 
-It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the separate package `hri_ergonomics_msgs`.
+It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the separate package `arise_ergo_msgs`.
 
-The logic lives in ROS-free libraries in `lib/`, unit-tested without ROS (`python3 -m pytest test`):
+The logic lives in ROS-free libraries in `arise_ergo_core/lib/`, unit-tested without ROS (`python3 -m pytest test`):
 
 | Library | Content |
 |---|---|
@@ -34,7 +34,7 @@ The logic lives in ROS-free libraries in `lib/`, unit-tested without ROS (`pytho
 | `reba_calculator` | `ergo_data` | `reba_score` (`RebaScore`) |
 | `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes |
 | `ergo_advisor` (optional) | `ergo_alert`, `rula_score`, `ergo_data` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
-| `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD |
+| `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD (tenant from the `tenant` parameter) |
 
 All topics are `/humans/bodies/<body_id>/<name>`. Every message starts with a `std_msgs/Header` (`frame_id` = `body_<body_id>`, `stamp` = time of the skeleton sample).
 
@@ -45,6 +45,7 @@ Parameters:
 | every node | `body_min_age` | `1.0` | seconds an id must be tracked before it is acted upon; tracker ids that live for a fraction of a second are ignored (`0` = react at first sight) |
 | `ergodata_calculator` | `reference_frame` | `camera_link` | fixed frame in which the movement of `body_<body_id>` gives `speed` |
 | `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
+| `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
 | `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `qwen2.5:7b-instruct`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
 `orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
@@ -53,29 +54,24 @@ Parameters:
 
 ### 🛠 Dependencies
 
-- [`hri_ergonomics_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_dckr/tree/feature/ros4hri-ergo-advisor/components/hri_ergonomics_msgs), which lives in the `arise_ergo_dckr` integration repository.
+- [`arise_ergo_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_msgs).
 - `hri_msgs` (ROS4HRI) for `/humans/bodies/tracked`.
 - A ROS4HRI body detector publishing the tf frames above, e.g. `hri_body_detect` ([ros4hri/hri_body_detect](https://github.com/ros4hri/hri_body_detect), which needs `hri_msgs` ≥ 2.3). The integration repository runs it with a RealSense camera; `hri_face_detect`, `hri_rviz` and `human_description` are used for visualisation.
 - Python: `requests` (for `orion_bridge` and `ergo_advisor`).
 
 # Installation
 
-The package is built inside the workspace of the `arise_ergo_dckr` Docker setup, which mounts it together with `hri_ergonomics_msgs` and the ROS4HRI modules. To use it in another workspace:
+The package is built inside the workspace of the `arise_ergo` Docker setup, which mounts it together with `arise_ergo_msgs` and the ROS4HRI modules. To use it in another workspace:
 
-1) #### Get hri_ergonomics_msgs inside your workspace (from the arise_ergo_dckr repository):
+1) #### Clone the messages and this package inside your workspace:
     ```sh
-    git clone -b feature/ros4hri-ergo-advisor https://github.com/JOiiNT-LAB/arise_ergo_dckr.git /tmp/arise_ergo_dckr
-    cp -r /tmp/arise_ergo_dckr/components/hri_ergonomics_msgs src/
+    git clone https://github.com/JOiiNT-LAB/arise_ergo_msgs.git src/arise_ergo_msgs
+    git clone -b arise-v2 https://github.com/JOiiNT-LAB/arise_ergo_core.git src/arise_ergo_core
     ```
 
-2) #### Clone ergo_pkg_py inside your workspace:
+2) #### Build and source:
     ```sh
-    git clone https://github.com/JOiiNT-LAB/ergo_pkg_py.git src/ergo_pkg_py
-    ```
-
-3) #### Build and source:
-    ```sh
-    colcon build --symlink-install --packages-select hri_ergonomics_msgs ergo_pkg_py
+    colcon build --symlink-install --packages-up-to arise_ergo_core
     source install/setup.bash
     ```
 
@@ -83,18 +79,18 @@ The package is built inside the workspace of the `arise_ergo_dckr` Docker setup,
 
 # Usage
 
-The whole chain (camera, body detection, these nodes, RViz) is started by the launch files of `arise_ergo_dckr`; see its README. To run the nodes by hand, once a body detector is publishing:
+The whole chain (camera, body detection, these nodes, RViz) is started by the launch files of `arise_ergo`; see its README. To run the nodes by hand, once a body detector is publishing:
 
 ```sh
-ros2 run ergo_pkg_py ergodata_calculator
-ros2 run ergo_pkg_py rula_calculator
-ros2 run ergo_pkg_py reba_calculator
-ros2 run ergo_pkg_py ergo_alert
-ros2 run ergo_pkg_py orion_bridge      # needs Orion-LD on 127.0.0.1:1026
-ros2 run ergo_pkg_py ergo_advisor      # optional, needs Ollama
+ros2 run arise_ergo_core ergodata_calculator
+ros2 run arise_ergo_core rula_calculator
+ros2 run arise_ergo_core reba_calculator
+ros2 run arise_ergo_core ergo_alert
+ros2 run arise_ergo_core orion_bridge      # needs Orion-LD on 127.0.0.1:1026
+ros2 run arise_ergo_core ergo_advisor      # optional, needs Ollama
 ```
 
-Then `ros2 topic echo /humans/bodies/tracked` lists the ids, and `ros2 topic echo /humans/bodies/<body_id>/rula_score` shows the scores of one person. Without a camera, `arise_ergo_test.launch.py` of `arise_ergo_dckr` drives the same nodes with synthetic bodies.
+Then `ros2 topic echo /humans/bodies/tracked` lists the ids, and `ros2 topic echo /humans/bodies/<body_id>/rula_score` shows the scores of one person. Without a camera, `arise_ergo_test.launch.py` of `arise_ergo` drives the same nodes with synthetic bodies.
 
 ![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 
