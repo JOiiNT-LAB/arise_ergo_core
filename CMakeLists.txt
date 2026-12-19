@@ -11,6 +11,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/RebaScore.msg"
   "msg/ErgoAlert.msg"
   "msg/ErgoAdvice.msg"
+  "msg/ErgoRecord.msg"
   DEPENDENCIES std_msgs
 )
 

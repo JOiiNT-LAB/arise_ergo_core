@@ -14,6 +14,7 @@ published in the body namespace.
 | `RebaScore` | `/humans/bodies/<body_id>/reba_score` | REBA final score (1–15) and partial scores |
 | `ErgoAlert` | `/humans/bodies/<body_id>/ergo_alert` | OK / WARNING / CRITICAL, sent on level change |
 | `ErgoAdvice` | `/humans/bodies/<body_id>/ergo_advice` | explanation + recommendation for an alert |
+| `ErgoRecord` | `/arise_ergo/operator/ergo_record` | angles, RULA, REBA and alert of the person followed, for the DDS Enabler |
 
 ## Build
 
