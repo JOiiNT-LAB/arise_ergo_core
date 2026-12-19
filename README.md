@@ -10,7 +10,7 @@
 
 # Description:
 
-`arise_ergo_core` (formerly `ergo_pkg_py`) is a ROS 2 (Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
+`arise_ergo_core` (formerly `ergo_pkg_py`) is a ROS 2 (Jazzy; v1: Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
 
 It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the separate package `arise_ergo_msgs`.
 

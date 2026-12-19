@@ -126,8 +126,11 @@ class ErgoDataCalculator(Node):
         # Depth image aligned to the color image the skeletons are detected in.
         self.depth_images = deque(maxlen=DEPTH_QUEUE_SIZE)
         self.depth_k = None
+        # A lambda, not deque.append itself: Jazzy's rclpy inspects the callback's
+        # signature, and a builtin method has none (ValueError at start-up).
         self.create_subscription(
-            Image, 'depth_image', self.depth_images.append, qos_profile_sensor_data)
+            Image, 'depth_image', lambda msg: self.depth_images.append(msg),
+            qos_profile_sensor_data)
         self.create_subscription(
             CameraInfo, 'depth_info', self.on_depth_info, qos_profile_sensor_data)
         self.create_service(Trigger, '~/recalibrate_posture', self.recalibrate_posture)
