@@ -27,6 +27,7 @@ setup(
             'body_selector = arise_ergo_core.body_selector_node:main',
             'ergo_alert = arise_ergo_core.ergo_alert_node:main',
             'ergo_advisor = arise_ergo_core.ergo_advisor_node:main',
+            'record_publisher = arise_ergo_core.record_publisher_node:main',
         ],
     },
 )
