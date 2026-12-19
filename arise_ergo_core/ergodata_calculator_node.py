@@ -283,32 +283,56 @@ class ErgoDataCalculator(Node):
         return tf_position_to_numpy(transform.transform)
 
     def lookup_positions(self, body_id, body):
-        """Fills body.positions from tf; False if any link is not available yet."""
+        """Fills body.positions from tf; False if any link is not available yet.
+
+        All links are read at one instant. Reading each at "latest" could mix two
+        skeleton samples when the timer fires while a sample is half received,
+        and at a change of posture give a pose the person never had.
+        """
         root = hri_lib.body_frame(body_id)
-        for link in LINKS:
-            try:
-                transform = self.tf_buffer.lookup_transform(
-                    root, hri_lib.link_frame(link, body_id), rclpy.time.Time())
-                body.positions[link] = tf_position_to_numpy(transform.transform)
-                if link == "waist":
-                    # time of the skeleton sample, carried down the whole chain
-                    body.stamp = transform.header.stamp
-            except TransformException as ex:
-                self.get_logger().warning(
-                    f"Could not transform {link} of body {body_id}: {ex}",
-                    throttle_duration_sec=5.0)
+        transforms = self._lookup_links(body_id, root, rclpy.time.Time())
+        if transforms is None:
+            return False
+        # Static links carry stamp 0: they are valid at any time.
+        stamps = {stamp_to_sec(t.header.stamp) for t in transforms.values()} - {0.0}
+        if len(stamps) > 1:
+            oldest = min(transforms.values(),
+                         key=lambda t: stamp_to_sec(t.header.stamp) or float('inf'))
+            instant = rclpy.time.Time.from_msg(oldest.header.stamp)
+            transforms = self._lookup_links(body_id, root, instant)
+            if transforms is None:
                 return False
+        else:
+            instant = rclpy.time.Time()
+        for link, transform in transforms.items():
+            body.positions[link] = tf_position_to_numpy(transform.transform)
+        # time of the skeleton sample, carried down the whole chain
+        body.stamp = transforms["waist"].header.stamp
         # The head orientation of the URDF (p_head link); None without it (the
         # test fixture publishes only LINKS).
         try:
             transform = self.tf_buffer.lookup_transform(
                 hri_lib.link_frame("torso", body_id),
                 hri_lib.link_frame("p_head", body_id),
-                rclpy.time.Time())
+                instant)
             body.head_up = tf_z_axis(transform.transform)
         except TransformException:
             body.head_up = None
         return True
+
+    def _lookup_links(self, body_id, root, instant):
+        """root -> link transforms of every link at instant, or None if one is missing."""
+        transforms = {}
+        for link in LINKS:
+            try:
+                transforms[link] = self.tf_buffer.lookup_transform(
+                    root, hri_lib.link_frame(link, body_id), instant)
+            except TransformException as ex:
+                self.get_logger().warning(
+                    f"Could not transform {link} of body {body_id}: {ex}",
+                    throttle_duration_sec=5.0)
+                return None
+        return transforms
 
     def compute_ergonomic_angles(self, body):
         positions = body.positions
