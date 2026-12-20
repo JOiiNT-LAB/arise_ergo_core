@@ -92,6 +92,10 @@ class BodyState:
         self.head_up = None
         self.msg = ErgoData()
         self.stamp = None
+        # stamp of the last sample published: tf keeps answering "latest" with the
+        # last skeleton when the detector stops seeing the person, so a sample whose
+        # stamp did not change is the same pose again, not a new measurement
+        self.published_stamp = None
         # origin of body_<id> in the fixed reference frame, now and one cycle ago
         self.origin = None
         self.last_origin = None
@@ -260,12 +264,16 @@ class ErgoDataCalculator(Node):
         for body_id, body in self.bodies.items():
             if not self.lookup_positions(body_id, body):
                 continue
+            stamp = (body.stamp.sec, body.stamp.nanosec)
+            if stamp == body.published_stamp:
+                continue
             body.origin = self.lookup_origin(body_id)
             try:
                 self.compute_ergonomic_angles(body)
                 body.msg.header.stamp = body.stamp
                 body.msg.header.frame_id = hri_lib.body_frame(body_id)
                 body.publisher.publish(body.msg)
+                body.published_stamp = stamp
             except ValueError as e:
                 self.get_logger().warning(f"Skipping body {body_id}: {e}")
 
