@@ -19,4 +19,4 @@ jobs:
         run: python3 -m pip install pytest numpy
 
       - name: Run pytest
-        run: python3 -m pytest test/ -v
+        run: python3 -m pytest arise_ergo_core/test/ -v
