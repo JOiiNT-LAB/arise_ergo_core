@@ -12,9 +12,9 @@
 
 `arise_ergo_core` (formerly `ergo_pkg_py`) is a ROS 2 (Jazzy; v1: Humble) package that assesses the ergonomics of the people seen by a ROS4HRI pose-estimation pipeline: joint angles, RULA and REBA scores, alerts, an optional LLM explanation, and a bridge that mirrors everything into the FIWARE Orion-LD context broker.
 
-It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the separate package `arise_ergo_msgs`.
+It follows [ROS4HRI (REP-155)](https://www.ros.org/reps/rep-0155.html): it reads `/humans/bodies/tracked` and the tf frames of each body (`body_<body_id>`, `<link>_<body_id>`) as published by `hri_body_detect`, and publishes its results in the body namespace, `/humans/bodies/<body_id>/`. Every node follows the tracked bodies and creates or removes its per-body publishers and subscriptions as people come and go. The message types are in the package `arise_ergo_msgs`, in this same repository ([arise_ergo_msgs/](arise_ergo_msgs)).
 
-The logic lives in ROS-free libraries in `arise_ergo_core/lib/`, unit-tested without ROS (`python3 -m pytest test`):
+The logic lives in ROS-free libraries in `arise_ergo_core/arise_ergo_core/lib/`, unit-tested without ROS (`python3 -m pytest arise_ergo_core/test`):
 
 | Library | Content |
 |---|---|
@@ -56,18 +56,17 @@ Parameters:
 
 ### 🛠 Dependencies
 
-- [`arise_ergo_msgs`](https://github.com/JOiiNT-LAB/arise_ergo_msgs).
+- `arise_ergo_msgs`, in this repository.
 - `hri_msgs` (ROS4HRI) for `/humans/bodies/tracked`.
 - A ROS4HRI body detector publishing the tf frames above, e.g. `hri_body_detect` ([ros4hri/hri_body_detect](https://github.com/ros4hri/hri_body_detect), which needs `hri_msgs` ≥ 2.3). The integration repository runs it with a RealSense camera; `hri_face_detect`, `hri_rviz` and `human_description` are used for visualisation.
 - Python: `requests` (for `orion_bridge` and `ergo_advisor`).
 
 # Installation
 
-The package is built inside the workspace of the `arise_ergo` Docker setup, which mounts it together with `arise_ergo_msgs` and the ROS4HRI modules. To use it in another workspace:
+The package is built inside the workspace of the `arise_ergo` Docker setup, which mounts this repository (both packages) and the ROS4HRI modules. To use it in another workspace:
 
-1) #### Clone the messages and this package inside your workspace:
+1) #### Clone this repository (it holds `arise_ergo_core` and `arise_ergo_msgs`) inside your workspace:
     ```sh
-    git clone https://github.com/JOiiNT-LAB/arise_ergo_msgs.git src/arise_ergo_msgs
     git clone -b arise-v2 https://github.com/JOiiNT-LAB/arise_ergo_core.git src/arise_ergo_core
     ```
 

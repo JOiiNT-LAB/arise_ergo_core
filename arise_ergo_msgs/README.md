@@ -19,12 +19,12 @@ published in the body namespace.
 ## Build
 
 ```bash
-git clone https://github.com/JOiiNT-LAB/arise_ergo_msgs.git src/arise_ergo_msgs
+git clone -b arise-v2 https://github.com/JOiiNT-LAB/arise_ergo_core.git src/arise_ergo_core
 colcon build --packages-select arise_ergo_msgs
 ```
 
-Depends only on `std_msgs`. Used by `arise_ergo_core`; the `arise_ergo` repository brings both in
-as submodules.
+Depends only on `std_msgs`. It lives in the `arise_ergo_core` repository, next to the package that
+publishes it.
 
 ## History
 
