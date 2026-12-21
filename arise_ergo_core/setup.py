@@ -28,6 +28,7 @@ setup(
             'ergo_alert = arise_ergo_core.ergo_alert_node:main',
             'ergo_advisor = arise_ergo_core.ergo_advisor_node:main',
             'record_publisher = arise_ergo_core.record_publisher_node:main',
+            'ergo_robot_reaction = arise_ergo_core.ergo_robot_reaction_node:main',
         ],
     },
 )

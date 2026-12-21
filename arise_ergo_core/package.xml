@@ -18,6 +18,7 @@
   <depend>arise_ergo_msgs</depend>
   <depend>hri_msgs</depend>
   <depend>std_srvs</depend>
+  <depend>rcl_interfaces</depend>
 
   <!-- Dependencies for building the Python package -->
   <buildtool_depend>ament_python</buildtool_depend>

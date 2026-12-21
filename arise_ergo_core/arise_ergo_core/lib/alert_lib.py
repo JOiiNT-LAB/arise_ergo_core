@@ -16,3 +16,30 @@ def classify_alert_level(rula_score, warning_threshold, critical_threshold):
     if rula_score >= warning_threshold:
         return LEVEL_WARNING
     return LEVEL_OK
+
+
+# What ergo_robot_reaction tells the operator when the worst level of the bodies changes.
+ROBOT_NOTICES = {
+    LEVEL_OK: "Posture back within limits.",
+    LEVEL_WARNING: "Posture elevated: robot slowed down, adjust your position.",
+    LEVEL_CRITICAL: "Posture critical: robot stopped. Ask the robot to take the part.",
+}
+
+
+def robot_reaction(previous, current):
+    """(stop the robot?, notice or None) when the worst level goes from `previous` to `current`.
+
+    Stops only on entering CRITICAL, so a level that stays CRITICAL does not stop
+    again a sequence the operator has restarted on purpose.
+    """
+    if current == previous:
+        return False, None
+    return current == LEVEL_CRITICAL, ROBOT_NOTICES[current]
+
+
+def robot_speed_scale(level, warning_scale):
+    """Speed factor for the robot: full speed only when OK.
+
+    CRITICAL keeps it slow, so a sequence restarted after the stop starts slowly.
+    """
+    return 1.0 if level == LEVEL_OK else warning_scale

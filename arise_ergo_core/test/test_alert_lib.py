@@ -23,3 +23,25 @@ def test_classify_alert_level_respects_custom_thresholds():
 def test_all_levels_have_a_description():
     for level in (alert_lib.LEVEL_OK, alert_lib.LEVEL_WARNING, alert_lib.LEVEL_CRITICAL):
         assert level in alert_lib.LEVEL_DESCRIPTIONS
+
+
+@pytest.mark.parametrize("previous,current,stop", [
+    (alert_lib.LEVEL_OK, alert_lib.LEVEL_CRITICAL, True),
+    (alert_lib.LEVEL_WARNING, alert_lib.LEVEL_CRITICAL, True),
+    (alert_lib.LEVEL_OK, alert_lib.LEVEL_WARNING, False),
+    (alert_lib.LEVEL_CRITICAL, alert_lib.LEVEL_WARNING, False),
+    (alert_lib.LEVEL_CRITICAL, alert_lib.LEVEL_OK, False),
+])
+def test_robot_reaction_stops_only_on_entering_critical(previous, current, stop):
+    assert alert_lib.robot_reaction(previous, current) == (stop, alert_lib.ROBOT_NOTICES[current])
+
+
+def test_robot_reaction_is_silent_when_the_level_does_not_change():
+    for level in alert_lib.ROBOT_NOTICES:
+        assert alert_lib.robot_reaction(level, level) == (False, None)
+
+
+def test_robot_speed_scale_is_full_only_when_ok():
+    assert alert_lib.robot_speed_scale(alert_lib.LEVEL_OK, 0.5) == 1.0
+    assert alert_lib.robot_speed_scale(alert_lib.LEVEL_WARNING, 0.5) == 0.5
+    assert alert_lib.robot_speed_scale(alert_lib.LEVEL_CRITICAL, 0.5) == 0.5

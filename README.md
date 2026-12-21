@@ -34,6 +34,7 @@ The logic lives in ROS-free libraries in `arise_ergo_core/arise_ergo_core/lib/`,
 | `reba_calculator` | `ergo_data` | `reba_score` (`RebaScore`) |
 | `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes |
 | `ergo_advisor` (optional) | `ergo_alert`, `rula_score`, `ergo_data` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
+| `ergo_robot_reaction` (optional) | `ergo_alert` | calls `stop_service` (`std_srvs/Trigger`) on entering CRITICAL (worst level among the bodies); sets `speed_scale` of `speed_node` on every change (`warning_speed_scale` unless OK); `notice_topic` (`std_msgs/String`) on every change |
 | `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD (tenant from the `tenant` parameter) |
 | `record_publisher` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | `/arise_ergo/operator/ergo_record` (`ErgoRecord`), one per `ergo_data` sample, for the DDS Enabler |
 
@@ -48,6 +49,7 @@ Parameters:
 | `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
 | `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
 | `record_publisher` | `record_topic` | `/arise_ergo/operator/ergo_record` | fixed topic of the `ErgoRecord` (angles, RULA, REBA, alert) of the person followed, for Orion-LD's DDS Enabler (single body) |
+| `ergo_robot_reaction` | `stop_service`, `notice_topic`, `speed_node`, `warning_speed_scale` | `/stop_sequence`, `/arise_ergo/robot_notice`, `/ik_trajectory_node`, `0.5` | robot stop service (ARISE v2's task executor); topic of the operator notices; node whose `speed_scale` parameter slows the robot (applies from its next move) and the factor used on WARNING and CRITICAL |
 | `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `gemma4:12b`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
 `orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
