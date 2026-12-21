@@ -1,3 +1,4 @@
+from pathlib import Path
 import math
 
 import numpy as np
@@ -371,3 +372,41 @@ def test_relative_posture_drops_an_impossible_neck():
     posture = pl.relative_posture(np.array([42.0, 5.0, -70.0, 1.0]), reference)
     assert posture[:2] == pytest.approx([40, 5])
     assert np.isnan(posture[2:]).all()
+
+
+# --- validity flags ---------------------------------------------------------
+
+POSTURE = np.array([20.0, 2.0, 10.0, 1.0])
+ARMS = np.arange(len(pl.ARM_FIELDS), dtype=float)
+
+
+def test_validity_all_measured_and_fresh():
+    assert pl.validity(POSTURE, ARMS, fresh=True) == dict.fromkeys(pl.VALIDITY_FIELDS, True)
+
+
+def test_validity_nothing_is_valid_once_the_measure_is_stale():
+    # The calculator then falls back to the upright body model: not a measure.
+    assert pl.validity(POSTURE, ARMS, fresh=False) == dict.fromkeys(pl.VALIDITY_FIELDS, False)
+
+
+def test_validity_no_posture_yet_leaves_only_the_arms():
+    # No neutral reference yet (or no depth): trunk and neck are not measured.
+    flags = pl.validity(None, ARMS, fresh=True)
+    assert flags == {"trunk_valid": False, "neck_valid": False,
+                     "left_arm_valid": True, "right_arm_valid": True}
+
+
+def test_validity_one_nan_angle_invalidates_its_group_only():
+    posture = POSTURE.copy()
+    posture[pl.NECK_SIDE_BENDING] = np.nan
+    arms = ARMS.copy()
+    arms[pl.ARM_FIELDS.index("right_elbow_angle")] = np.nan
+    flags = pl.validity(posture, arms, fresh=True)
+    assert flags == {"trunk_valid": True, "neck_valid": False,
+                     "left_arm_valid": True, "right_arm_valid": False}
+
+
+def test_validity_fields_are_ergodata_fields():
+    msg = (Path(pl.__file__).resolve().parents[3] / "arise_ergo_msgs" / "msg" / "ErgoData.msg").read_text()
+    for field in pl.VALIDITY_FIELDS + ("in_view",):
+        assert f"bool {field}" in msg

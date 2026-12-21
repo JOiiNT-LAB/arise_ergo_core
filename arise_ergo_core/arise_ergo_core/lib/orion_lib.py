@@ -6,6 +6,8 @@ scores and the alert state. QuantumLeap turns every attribute into a CrateDB
 column of the same table, so a dashboard can chart angles and risk together.
 """
 
+from arise_ergo_core.lib.posture_lib import VALIDITY_FIELDS
+
 RULA_PREFIX = "rula"
 REBA_PREFIX = "reba"
 ALERT_PREFIX = "alert"
@@ -14,6 +16,14 @@ ALERT_PREFIX = "alert"
 # the header (the sample time is the entity update time) and the RULA score
 # repeated inside ErgoAlert (already published as rula_full).
 _SKIPPED = ("header", "rula_score")
+
+# Boolean fields of ErgoData: the validity flags and in_view.
+FLAGS = VALIDITY_FIELDS + ("in_view",)
+
+
+def out_of_view():
+    """Attributes of the last update of a body that is lost: nothing is valid."""
+    return dict.fromkeys(FLAGS, False)
 
 
 def prefixed_attributes(prefix, values):

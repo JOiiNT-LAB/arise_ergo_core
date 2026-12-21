@@ -42,3 +42,9 @@ def test_latest_scores_drop_forgets_a_body():
     scores.drop("a")
     scores.drop("never-seen")
     assert scores.get("a") == {}
+
+
+def test_out_of_view_clears_in_view_and_every_validity_flag():
+    update = orion_lib.out_of_view()
+    assert set(update) == set(orion_lib.VALIDITY_FIELDS) | {"in_view"}
+    assert not any(update.values())

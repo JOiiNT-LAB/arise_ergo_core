@@ -511,3 +511,31 @@ class NeutralPosture:
         """Calibrate again, on the next still moment."""
         self.samples.clear()
         self.value = None
+
+
+# Validity flags of ErgoData, one per group of angles measured from the skeleton
+# and the depth. Without a fresh measure the calculator falls back to the body
+# model of hri_body_detect (tf), always upright: such a sample would look valid and
+# low-risk, so these flags say it is not.
+VALIDITY_FIELDS = ("trunk_valid", "neck_valid", "left_arm_valid", "right_arm_valid")
+
+
+def validity(posture, arms, fresh):
+    """{VALIDITY_FIELDS: bool} of one sample.
+
+    posture: smoothed relative posture (POSTURE_SIZE angles) or None (not
+    measured, or no neutral reference yet); arms: smoothed ARM_FIELDS angles or
+    None; fresh: the last measure is younger than MEASURE_HOLD. A group is valid
+    only if every angle of it is known.
+    """
+    flags = dict.fromkeys(VALIDITY_FIELDS, False)
+    if not fresh:
+        return flags
+    if posture is not None:
+        flags["trunk_valid"] = not np.isnan(posture[[TRUNK_FLEXION, TRUNK_SIDE_BENDING]]).any()
+        flags["neck_valid"] = not np.isnan(posture[[NECK_FLEXION, NECK_SIDE_BENDING]]).any()
+    if arms is not None:
+        for side in ("left", "right"):
+            angles = [a for f, a in zip(ARM_FIELDS, arms) if f.startswith(side)]
+            flags[f"{side}_arm_valid"] = not np.isnan(angles).any()
+    return flags

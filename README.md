@@ -46,13 +46,16 @@ Parameters:
 |---|---|---|---|
 | every node | `body_min_age` | `1.0` | seconds an id must be tracked before it is acted upon; tracker ids that live for a fraction of a second are ignored (`0` = react at first sight) |
 | `ergodata_calculator` | `reference_frame` | `camera_link` | fixed frame in which the movement of `body_<body_id>` gives `speed` |
+| `ergodata_calculator` | `posture_from_tf` | `false` | `true` when the tf skeleton is itself the measure (test fixture): every validity flag is then true. `false` with `hri_body_detect`: only the angles measured from `skeleton2d` and the depth are valid |
 | `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `6` | RULA score for WARNING and CRITICAL. CRITICAL is 6, not RULA's 7, because wrist, shoulder raise and load are not measured; defaults in `lib/alert_lib.py`, pending review by an ergonomist |
 | `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
 | `record_publisher` | `record_topic` | `/arise_ergo/operator/ergo_record` | fixed topic of the `ErgoRecord` (angles, RULA, REBA, alert) of the person followed, for Orion-LD's DDS Enabler (single body) |
 | `ergo_robot_reaction` | `stop_service`, `notice_topic`, `speed_node`, `warning_speed_scale` | `/stop_sequence`, `/operator_notice`, `/ik_trajectory_node`, `0.5` | robot stop service (ARISE v2's task executor); topic of the operator notices (shown by ARISE's `arise_operator_web`); node whose `speed_scale` parameter slows the robot (applies from its next move) and the factor used on WARNING and CRITICAL |
 | `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `gemma4:12b`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
-`orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
+`ergo_data` carries validity flags (`trunk_valid`, `neck_valid`, `left_arm_valid`, `right_arm_valid`, see `posture_lib.validity`): false when the angle is the upright URDF fallback, not a measure. Metrics must leave those samples out. When a body is lost, `orion_bridge` and `record_publisher` send one last update with `in_view` and every flag false.
+
+`orion_bridge` sends the 26 `ergo_data` angles, the validity flags and `in_view`, plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.
 
 ![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 

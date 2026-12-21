@@ -31,6 +31,8 @@ FIELDS = [
     "left_knee_angle", "right_knee_angle",
     "external_load", "speed"
 ]
+# Validity flags and in_view (ErgoData), sent as booleans.
+FLAGS = list(orion_lib.FLAGS)
 
 
 class OrionBridge(Node):
@@ -50,6 +52,10 @@ class OrionBridge(Node):
     With the parameter `tenant` set, every request carries `NGSILD-Tenant: <tenant>`
     (empty: Orion's default tenant). QuantumLeap then stores the history in the
     CrateDB schema mt<tenant>.
+
+    When a body is lost, its entity gets one last update with in_view and every
+    validity flag false (orion_lib.out_of_view): the history then shows when the
+    person left the view, not just a gap in the rows.
     """
 
     def __init__(self):
@@ -100,14 +106,22 @@ class OrionBridge(Node):
             msg_type, hri_lib.body_topic(body_id, topic), on_score, 10)
 
     def _remove_body(self, body_id):
-        # The entity stays in Orion (its history is in CrateDB); only stop updating it.
-        for sub in self.subs.pop(body_id, []):
+        # The entity stays in Orion (its history is in CrateDB): mark it out of view
+        # and stop updating it.
+        subs = self.subs.pop(body_id, None)
+        for sub in subs or []:
             self.destroy_subscription(sub)
         self.scores.drop(body_id)
+        if subs is not None:
+            self._enqueue(body_id, orion_lib.out_of_view())
 
     def _on_message(self, body_id, msg):
         payload = {field: float(getattr(msg, field)) for field in FIELDS}
+        payload.update({field: bool(getattr(msg, field)) for field in FLAGS})
         payload.update(self.scores.get(body_id))
+        self._enqueue(body_id, payload)
+
+    def _enqueue(self, body_id, payload):
         item = (body_id, payload)
         try:
             self.queue.put_nowait(item)
@@ -129,6 +143,8 @@ class OrionBridge(Node):
         }
         for field in FIELDS:
             entity[field] = {"type": "Property", "value": 0.0}
+        for field in FLAGS:
+            entity[field] = {"type": "Property", "value": False}
         try:
             r = self.session.post(
                 f"{ORION_URL}/ngsi-ld/v1/entities",

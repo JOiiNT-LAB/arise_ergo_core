@@ -1,7 +1,7 @@
 import rclpy
 from rclpy.node import Node
 from arise_ergo_msgs.msg import ErgoAlert, ErgoData, ErgoRecord, RebaScore, RULAScore
-from arise_ergo_core.lib import hri_lib
+from arise_ergo_core.lib import hri_lib, orion_lib
 from arise_ergo_core.body_tracker import BodyTracker
 
 
@@ -21,6 +21,9 @@ class RecordPublisher(Node):
     project keeps its own domain. Not through a DDS Router: the Enabler needs
     the type from the writer itself, and behind a router it stays
     "uninitialized" (validation-v2.md). fiware_domain -1: the node's own domain.
+
+    When a body is lost, one last record repeats its last sample with in_view and
+    every validity flag false, so the history shows when the person left the view.
 
     Meant for single_body mode (tracked_topic /humans/bodies/selected): with
     several bodies, their records would share the one topic.
@@ -51,7 +54,7 @@ class RecordPublisher(Node):
         super().destroy_node()
 
     def _add_body(self, body_id):
-        body = {"rula": RULAScore(), "reba": RebaScore(), "alert": ErgoAlert()}
+        body = {"rula": RULAScore(), "reba": RebaScore(), "alert": ErgoAlert(), "ergo": None}
 
         def keep(key):
             return lambda msg: body.__setitem__(key, msg)
@@ -69,10 +72,18 @@ class RecordPublisher(Node):
         self.bodies[body_id] = body
 
     def _remove_body(self, body_id):
-        for sub in self.bodies.pop(body_id, {}).get("subs", []):
+        body = self.bodies.pop(body_id, {})
+        for sub in body.get("subs", []):
             self.destroy_subscription(sub)
+        last = body.get("ergo")
+        if last is not None:
+            for field, value in orion_lib.out_of_view().items():
+                setattr(last, field, value)
+            last.header.stamp = self.get_clock().now().to_msg()
+            self._on_ergo(body, last)
 
     def _on_ergo(self, body, msg):
+        body["ergo"] = msg
         self.publisher.publish(ErgoRecord(
             header=msg.header, ergo=msg,
             rula=body["rula"], reba=body["reba"], alert=body["alert"]))

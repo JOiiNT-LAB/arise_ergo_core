@@ -125,6 +125,10 @@ class ErgoDataCalculator(Node):
         # Neutral posture reference (see posture_lib.save_reference): loaded at
         # start; if missing, taken from the first person standing still and saved.
         self.declare_parameter('posture_reference_file', '')
+        # True when the tf skeleton is itself the measure (fake_body_publisher): every
+        # angle is then valid. False with hri_body_detect, whose body model is always
+        # upright: only the angles measured from skeleton2d and the depth are valid.
+        self.declare_parameter('posture_from_tf', False)
         self.reference = self.load_reference()
 
         # Depth image aligned to the color image the skeletons are detected in.
@@ -464,13 +468,13 @@ class ErgoDataCalculator(Node):
         # The URDF of hri_body_detect is always upright and its arms come from
         # inverse kinematics of a fixed-size body: use the angles measured from
         # the skeleton and the depth image when available.
-        if body.posture_time is not None and \
-                self.get_clock().now() - body.posture_time < POSTURE_TIMEOUT:
+        fresh = body.posture_time is not None and \
+            self.get_clock().now() - body.posture_time < POSTURE_TIMEOUT
+        if fresh:
             for field, angle in zip(pl.ARM_FIELDS, body.arms):
                 if not math.isnan(angle):
                     setattr(msg, field, float(angle))
-        if body.posture is not None and body.posture_time is not None and \
-                self.get_clock().now() - body.posture_time < POSTURE_TIMEOUT:
+        if body.posture is not None and fresh:
             posture = body.posture
             if not math.isnan(posture[pl.TRUNK_FLEXION]):
                 msg.trunk_angle = abs(posture[pl.TRUNK_FLEXION])
@@ -478,6 +482,15 @@ class ErgoDataCalculator(Node):
             if not math.isnan(posture[pl.NECK_FLEXION]):
                 msg.neck_angle = posture[pl.NECK_FLEXION]
                 msg.neck_bending_angle = 90.0 - posture[pl.NECK_SIDE_BENDING]
+
+        # Which of the angles above are measured, not the upright fallback.
+        if self.get_parameter('posture_from_tf').value:
+            flags = dict.fromkeys(pl.VALIDITY_FIELDS, True)
+        else:
+            flags = pl.validity(body.posture, body.arms, fresh)
+        for field, valid in flags.items():
+            setattr(msg, field, valid)
+        msg.in_view = True
 
         # Leg positioin
         msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)
