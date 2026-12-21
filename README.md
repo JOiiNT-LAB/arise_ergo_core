@@ -49,7 +49,7 @@ Parameters:
 | `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
 | `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
 | `record_publisher` | `record_topic` | `/arise_ergo/operator/ergo_record` | fixed topic of the `ErgoRecord` (angles, RULA, REBA, alert) of the person followed, for Orion-LD's DDS Enabler (single body) |
-| `ergo_robot_reaction` | `stop_service`, `notice_topic`, `speed_node`, `warning_speed_scale` | `/stop_sequence`, `/arise_ergo/robot_notice`, `/ik_trajectory_node`, `0.5` | robot stop service (ARISE v2's task executor); topic of the operator notices; node whose `speed_scale` parameter slows the robot (applies from its next move) and the factor used on WARNING and CRITICAL |
+| `ergo_robot_reaction` | `stop_service`, `notice_topic`, `speed_node`, `warning_speed_scale` | `/stop_sequence`, `/operator_notice`, `/ik_trajectory_node`, `0.5` | robot stop service (ARISE v2's task executor); topic of the operator notices (shown by ARISE's `arise_operator_web`); node whose `speed_scale` parameter slows the robot (applies from its next move) and the factor used on WARNING and CRITICAL |
 | `ergo_advisor` | `llm_url`, `model`, `timeout_s`, `language` | `http://127.0.0.1:11434`, `gemma4:12b`, `20.0`, `en` | local LLM and answer language (`en` or `it`) |
 
 `orion_bridge` sends the 26 `ergo_data` fields plus the latest RULA/REBA scores (`rula_*`, `reba_*`) and the alert state (`alert_level`, `alert_description`) as one update per `ergo_data` sample, so a score can be at most one cycle older than the angles next to it.

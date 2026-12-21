@@ -16,13 +16,14 @@ class ErgoRobotReactionNode(Node):
     on entering CRITICAL it calls `stop_service` (std_srvs/Trigger, ARISE's /stop_sequence);
     on every change it sets the `speed_scale` parameter of `speed_node` (ARISE's
     ik_trajectory_node: `warning_speed_scale` unless OK, 1.0 when OK) and publishes a short
-    text for the operator on `notice_topic` (std_msgs/String). Only standard interfaces, so the robot side needs no ergo messages.
+    text for the operator on `notice_topic` (std_msgs/String, shown by ARISE's
+    arise_operator_web). Only standard interfaces, so the robot side needs no ergo messages.
     """
 
     def __init__(self):
         super().__init__('ergo_robot_reaction')
         self.declare_parameter('stop_service', '/stop_sequence')
-        self.declare_parameter('notice_topic', '/arise_ergo/robot_notice')
+        self.declare_parameter('notice_topic', '/operator_notice')
         self.declare_parameter('speed_node', '/ik_trajectory_node')
         self.declare_parameter('warning_speed_scale', 0.5)
 
