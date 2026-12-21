@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from arise_ergo_core.lib import alert_lib
@@ -7,12 +9,23 @@ from arise_ergo_core.lib import alert_lib
     (1, alert_lib.LEVEL_OK),
     (4, alert_lib.LEVEL_OK),
     (5, alert_lib.LEVEL_WARNING),
-    (6, alert_lib.LEVEL_WARNING),
+    (6, alert_lib.LEVEL_CRITICAL),
     (7, alert_lib.LEVEL_CRITICAL),
-    (9, alert_lib.LEVEL_CRITICAL),
 ])
 def test_classify_alert_level_default_thresholds(score, expected):
-    assert alert_lib.classify_alert_level(score, warning_threshold=5, critical_threshold=7) == expected
+    assert alert_lib.classify_alert_level(score) == expected
+
+
+def test_default_thresholds_are_warning_5_critical_6():
+    # CRITICAL at 6, not RULA's 7: wrist, shoulder raise and load are not measured.
+    assert (alert_lib.WARNING_THRESHOLD, alert_lib.CRITICAL_THRESHOLD) == (5, 6)
+
+
+def test_ergo_alert_node_declares_the_lib_defaults():
+    # The node must not carry its own numbers: the thresholds live only in alert_lib.
+    source = (Path(alert_lib.__file__).parents[1] / 'ergo_alert_node.py').read_text()
+    assert "declare_parameter('warning_threshold', alert_lib.WARNING_THRESHOLD)" in source
+    assert "declare_parameter('critical_threshold', alert_lib.CRITICAL_THRESHOLD)" in source
 
 
 def test_classify_alert_level_respects_custom_thresholds():

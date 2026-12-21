@@ -8,8 +8,18 @@ LEVEL_DESCRIPTIONS = {
     LEVEL_CRITICAL: "RULA score critical: intervene immediately",
 }
 
+# Default RULA thresholds of ergo_alert, the only place they are set.
+# WARNING at 5 is RULA's "investigate further and change soon".
+# CRITICAL at 6, not RULA's 7 ("investigate and change immediately"): the wrist is
+# not measured (wrist angle 0, twist 1), nor shoulder raise or external load, so the
+# arm part of RULA rarely gets high enough for a 7. Pending review by an
+# ergonomist (docs/PIANO-v2.md).
+WARNING_THRESHOLD = 5
+CRITICAL_THRESHOLD = 6
 
-def classify_alert_level(rula_score, warning_threshold, critical_threshold):
+
+def classify_alert_level(rula_score, warning_threshold=WARNING_THRESHOLD,
+                         critical_threshold=CRITICAL_THRESHOLD):
     """Maps a RULA score (1-7) to a 3-state alert level."""
     if rula_score >= critical_threshold:
         return LEVEL_CRITICAL

@@ -46,7 +46,7 @@ Parameters:
 |---|---|---|---|
 | every node | `body_min_age` | `1.0` | seconds an id must be tracked before it is acted upon; tracker ids that live for a fraction of a second are ignored (`0` = react at first sight) |
 | `ergodata_calculator` | `reference_frame` | `camera_link` | fixed frame in which the movement of `body_<body_id>` gives `speed` |
-| `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `7` | RULA score for WARNING and CRITICAL |
+| `ergo_alert` | `warning_threshold`, `critical_threshold` | `5`, `6` | RULA score for WARNING and CRITICAL. CRITICAL is 6, not RULA's 7, because wrist, shoulder raise and load are not measured; defaults in `lib/alert_lib.py`, pending review by an ergonomist |
 | `orion_bridge` | `entity_name`, `tenant` | `''`, `''` | one entity `urn:ngsi-ld:ErgoData:<entity_name>` for every body (single body); NGSI-LD tenant (`''` = default tenant) |
 | `record_publisher` | `record_topic` | `/arise_ergo/operator/ergo_record` | fixed topic of the `ErgoRecord` (angles, RULA, REBA, alert) of the person followed, for Orion-LD's DDS Enabler (single body) |
 | `ergo_robot_reaction` | `stop_service`, `notice_topic`, `speed_node`, `warning_speed_scale` | `/stop_sequence`, `/operator_notice`, `/ik_trajectory_node`, `0.5` | robot stop service (ARISE v2's task executor); topic of the operator notices (shown by ARISE's `arise_operator_web`); node whose `speed_scale` parameter slows the robot (applies from its next move) and the factor used on WARNING and CRITICAL |

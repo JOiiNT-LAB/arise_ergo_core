@@ -15,8 +15,8 @@ class ErgoAlertNode(Node):
     def __init__(self):
         super().__init__('ergo_alert_node')
 
-        self.declare_parameter('warning_threshold', 5)
-        self.declare_parameter('critical_threshold', 7)
+        self.declare_parameter('warning_threshold', alert_lib.WARNING_THRESHOLD)
+        self.declare_parameter('critical_threshold', alert_lib.CRITICAL_THRESHOLD)
 
         self.bodies = {}
         self.last_level = {}
