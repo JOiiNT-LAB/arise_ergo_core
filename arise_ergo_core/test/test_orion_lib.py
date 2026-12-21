@@ -48,3 +48,13 @@ def test_out_of_view_clears_in_view_and_every_validity_flag():
     update = orion_lib.out_of_view()
     assert set(update) == set(orion_lib.VALIDITY_FIELDS) | {"in_view"}
     assert not any(update.values())
+
+
+def test_text_and_flag_fields_are_ergodata_fields():
+    import pathlib
+    msg = (pathlib.Path(orion_lib.__file__).resolve().parents[3]
+           / "arise_ergo_msgs" / "msg" / "ErgoData.msg").read_text()
+    for field in orion_lib.TEXTS:
+        assert f"string {field}" in msg
+    for field in orion_lib.FLAGS:
+        assert f"bool {field}" in msg

@@ -118,6 +118,7 @@ class OrionBridge(Node):
     def _on_message(self, body_id, msg):
         payload = {field: float(getattr(msg, field)) for field in FIELDS}
         payload.update({field: bool(getattr(msg, field)) for field in FLAGS})
+        payload.update({field: str(getattr(msg, field)) for field in orion_lib.TEXTS})
         payload.update(self.scores.get(body_id))
         self._enqueue(body_id, payload)
 
@@ -145,6 +146,8 @@ class OrionBridge(Node):
             entity[field] = {"type": "Property", "value": 0.0}
         for field in FLAGS:
             entity[field] = {"type": "Property", "value": False}
+        for field in orion_lib.TEXTS:
+            entity[field] = {"type": "Property", "value": ""}
         try:
             r = self.session.post(
                 f"{ORION_URL}/ngsi-ld/v1/entities",

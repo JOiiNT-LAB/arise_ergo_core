@@ -48,3 +48,7 @@ bool right_arm_valid    # right_ angles of posture_lib.ARM_FIELDS
 # true in every sample of ergodata_calculator; false only in the last update the
 # bridges (orion_bridge, record_publisher) send when the body is lost: out of view
 bool in_view
+
+# Test session the sample belongs to (ergodata_calculator's parameter session_id, '' =
+# none): validation/session_metrics.py of arise_ergo computes the metrics of one session.
+string session_id

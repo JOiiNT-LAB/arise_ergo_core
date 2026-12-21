@@ -129,6 +129,9 @@ class ErgoDataCalculator(Node):
         # angle is then valid. False with hri_body_detect, whose body model is always
         # upright: only the angles measured from skeleton2d and the depth are valid.
         self.declare_parameter('posture_from_tf', False)
+        # Test session written in every sample (ErgoData.session_id), e.g. operator and
+        # task; it can change at run time: ros2 param set /ergodata_calculator session_id x
+        self.declare_parameter('session_id', '')
         self.reference = self.load_reference()
 
         # Depth image aligned to the color image the skeletons are detected in.
@@ -491,6 +494,7 @@ class ErgoDataCalculator(Node):
         for field, valid in flags.items():
             setattr(msg, field, valid)
         msg.in_view = True
+        msg.session_id = self.get_parameter('session_id').value
 
         # Leg positioin
         msg.left_leg_angle = erg.angle(vPelvisSpineChest, vHipKneeLeft)

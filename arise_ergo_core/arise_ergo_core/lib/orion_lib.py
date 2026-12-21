@@ -19,6 +19,8 @@ _SKIPPED = ("header", "rula_score")
 
 # Boolean fields of ErgoData: the validity flags and in_view.
 FLAGS = VALIDITY_FIELDS + ("in_view",)
+# Text fields of ErgoData.
+TEXTS = ("session_id",)
 
 
 def out_of_view():
