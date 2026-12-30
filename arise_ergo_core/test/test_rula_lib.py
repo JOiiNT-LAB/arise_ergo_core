@@ -79,6 +79,7 @@ def _neutral_ergo_data():
         neck_angle=0, neck_frontal_angle=0, neck_bending_angle=90,
         trunk_angle=0, trunk_bending_angle=90, trunk_twisting_angle=0,
         external_load=0, speed=0,
+        trunk_valid=True, neck_valid=True, left_arm_valid=True, right_arm_valid=True,
     )
 
 
@@ -86,6 +87,14 @@ def test_compute_score_returns_a_rula_score_message():
     pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     score = rl.compute_score(_neutral_ergo_data())
     assert 1 <= score.full <= 7
+
+
+def test_the_score_is_valid_only_if_every_angle_is_measured():
+    pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
+    data = _neutral_ergo_data()
+    assert rl.compute_score(data).valid
+    data.neck_valid = False
+    assert not rl.compute_score(data).valid
 
 
 def test_muscle_use_raises_the_arm_and_the_neck_trunk_scores():

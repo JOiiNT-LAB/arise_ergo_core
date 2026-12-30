@@ -9,7 +9,8 @@ class ErgoAlertNode(Node):
     """Classifies the RULA score of every tracked body into alert levels.
 
     /humans/bodies/<body_id>/rula_score -> /humans/bodies/<body_id>/ergo_alert,
-    published only when that body's level changes (edge-triggered).
+    published only when that body's level changes (edge-triggered). A score that is not
+    valid (some angle not measured) never lowers the level (alert_lib.next_level).
     """
 
     def __init__(self):
@@ -43,9 +44,12 @@ class ErgoAlertNode(Node):
         warning_threshold = self.get_parameter('warning_threshold').value
         critical_threshold = self.get_parameter('critical_threshold').value
 
-        level = alert_lib.classify_alert_level(msg.full, warning_threshold, critical_threshold)
+        last = self.last_level.get(body_id)
+        level = alert_lib.next_level(
+            alert_lib.classify_alert_level(msg.full, warning_threshold, critical_threshold),
+            msg.valid, last)
 
-        if level == self.last_level.get(body_id):
+        if level == last:
             return
         self.last_level[body_id] = level
 

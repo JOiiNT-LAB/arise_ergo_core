@@ -32,7 +32,7 @@ The logic lives in ROS-free libraries in `arise_ergo_core/arise_ergo_core/lib/`,
 | `ergodata_calculator` | tf of each body | `ergo_data` (`ErgoData`, 10 Hz) |
 | `rula_calculator` | `ergo_data` | `rula_score` (`RULAScore`) |
 | `reba_calculator` | `ergo_data` | `reba_score` (`RebaScore`) |
-| `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes |
+| `ergo_alert` | `rula_score` | `ergo_alert` (`ErgoAlert`), only when the level changes; a score with some angle not measured (`valid` false) can raise the level, not lower it |
 | `ergo_advisor` (optional) | `ergo_alert`, `rula_score`, `ergo_data` | `ergo_advice` (`ErgoAdvice`), text written by a local LLM (Ollama) with a template fallback |
 | `ergo_robot_reaction` (optional) | `ergo_alert` | calls `stop_service` (`std_srvs/Trigger`) on entering CRITICAL (worst level among the bodies); sets `speed_scale` of `speed_node` on every change (`warning_speed_scale` unless OK); a body lost while not OK keeps the robot slow until a newly seen body reports its level; `notice_topic` (`std_msgs/String`) on every change |
 | `orion_bridge` | `ergo_data`, `rula_score`, `reba_score`, `ergo_alert` | entity `urn:ngsi-ld:ErgoData:<body_id>` in Orion-LD (tenant from the `tenant` parameter) |

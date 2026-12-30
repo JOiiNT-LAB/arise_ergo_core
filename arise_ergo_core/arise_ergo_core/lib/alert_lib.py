@@ -28,6 +28,19 @@ def classify_alert_level(rula_score, warning_threshold=WARNING_THRESHOLD,
     return LEVEL_OK
 
 
+def next_level(level, valid, last):
+    """Alert level of a body after a sample of level `level`, given its `last` one.
+
+    An angle that is not measured reads as upright, so the score of a sample that is not
+    valid is a lower bound: it can raise the level, never lower it. None: not known yet.
+    """
+    if valid:
+        return level
+    if last is None:
+        return level if level != LEVEL_OK else None
+    return max(level, last)
+
+
 # What ergo_robot_reaction tells the operator when the worst level of the bodies changes.
 ROBOT_NOTICES = {
     LEVEL_OK: "Posture back within limits.",

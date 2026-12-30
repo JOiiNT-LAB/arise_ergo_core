@@ -81,3 +81,15 @@ def test_body_lost_while_ok_or_before_any_alert_does_not_slow_the_robot():
     worst.remove('a')
     worst.remove('never_reported')
     assert worst.current == alert_lib.LEVEL_OK
+
+
+@pytest.mark.parametrize("level,valid,last,expected", [
+    (alert_lib.LEVEL_OK, True, alert_lib.LEVEL_CRITICAL, alert_lib.LEVEL_OK),
+    (alert_lib.LEVEL_OK, False, alert_lib.LEVEL_CRITICAL, alert_lib.LEVEL_CRITICAL),
+    (alert_lib.LEVEL_CRITICAL, False, alert_lib.LEVEL_OK, alert_lib.LEVEL_CRITICAL),
+    (alert_lib.LEVEL_OK, False, None, None),
+    (alert_lib.LEVEL_WARNING, False, None, alert_lib.LEVEL_WARNING),
+    (alert_lib.LEVEL_OK, True, None, alert_lib.LEVEL_OK),
+])
+def test_a_score_not_valid_never_lowers_the_level(level, valid, last, expected):
+    assert alert_lib.next_level(level, valid, last) == expected

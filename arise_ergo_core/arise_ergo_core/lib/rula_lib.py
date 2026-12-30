@@ -1,6 +1,8 @@
 import numpy as np
 from math import sin, cos, radians
 
+from arise_ergo_core.lib.posture_lib import VALIDITY_FIELDS
+
 # Degrees of neck extension still scored as a neutral neck (see compute_step9a).
 NECK_EXTENSION_TOLERANCE = 5
 
@@ -185,6 +187,7 @@ def compute_score(ergo_msg, muscle_use=0):
 
 
     rs_msg.full             = rula_score
+    rs_msg.valid            = all(getattr(ergo_msg, flag) for flag in VALIDITY_FIELDS)
     rs_msg.upper_arm        = upper_arm_score
     rs_msg.lower_arm        = lower_arm_score
     rs_msg.wrist            = wrist_score

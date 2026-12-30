@@ -25,3 +25,7 @@ int32 wrist_arm
 int32 wrist_twist
 
 int32 leg
+
+# true if every validity flag of the ErgoData it comes from is true. false: some angle is
+# the upright fallback, so the real score may be higher.
+bool valid
