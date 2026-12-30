@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='arise',
     maintainer_email='mario.corsanici@gmail.com',
-    description='ARISE Ergo: joint angles, RULA/REBA scores, alerts and the Orion bridge, per ROS4HRI body',
+    description='ARISE Ergo: joint angles, RULA/REBA scores, alerts and their record for FIWARE, per ROS4HRI body',
     license='Apache-2.0',
     tests_require=['pytest'],
     entry_points={
@@ -23,7 +23,6 @@ setup(
             'ergodata_calculator = arise_ergo_core.ergodata_calculator_node:main',
             'rula_calculator = arise_ergo_core.rula_calculator_node:main',
             'reba_calculator = arise_ergo_core.reba_calculator_node:main',
-            'orion_bridge = arise_ergo_core.orion_bridge:main',
             'body_selector = arise_ergo_core.body_selector_node:main',
             'ergo_alert = arise_ergo_core.ergo_alert_node:main',
             'ergo_advisor = arise_ergo_core.ergo_advisor_node:main',

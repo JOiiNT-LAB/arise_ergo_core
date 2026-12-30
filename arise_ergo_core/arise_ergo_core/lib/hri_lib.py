@@ -22,8 +22,6 @@ REBA_SCORE = "reba_score"
 ERGO_ALERT = "ergo_alert"
 ERGO_ADVICE = "ergo_advice"
 
-ENTITY_PREFIX = "urn:ngsi-ld:ErgoData:"
-
 
 def body_topic(body_id, name):
     """e.g. body_topic("a1b2c", "ergo_data") -> /humans/bodies/a1b2c/ergo_data"""
@@ -38,11 +36,6 @@ def body_frame(body_id):
 def link_frame(link, body_id):
     """tf frame of one URDF link of a body, e.g. l_elbow_a1b2c."""
     return f"{link}_{body_id}"
-
-
-def entity_id(body_id):
-    """NGSI-LD entity id holding the ergonomic data of one body."""
-    return f"{ENTITY_PREFIX}{body_id}"
 
 
 class TrackedBodies:

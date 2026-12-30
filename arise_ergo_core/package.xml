@@ -2,7 +2,7 @@
 <package format="2">
   <name>arise_ergo_core</name>
   <version>2.0.0</version>
-  <description>ARISE Ergo: joint angles, RULA/REBA scores, alerts and the Orion bridge, per ROS4HRI body</description>
+  <description>ARISE Ergo: joint angles, RULA/REBA scores, alerts and their record for FIWARE, per ROS4HRI body</description>
 
   <maintainer email="mario.corsanici@intellimech.it">JOiiNT Lab</maintainer>
   <license>Apache-2.0</license>

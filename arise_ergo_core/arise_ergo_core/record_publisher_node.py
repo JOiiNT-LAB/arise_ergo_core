@@ -1,7 +1,8 @@
 import rclpy
 from rclpy.node import Node
 from arise_ergo_msgs.msg import ErgoAlert, ErgoData, ErgoRecord, RebaScore, RULAScore
-from arise_ergo_core.lib import hri_lib, orion_lib
+from arise_ergo_core.lib import hri_lib
+from arise_ergo_core.lib.posture_lib import VALIDITY_FIELDS
 from arise_ergo_core.body_tracker import BodyTracker
 
 
@@ -14,7 +15,7 @@ class RecordPublisher(Node):
     Enabler resolves the type. So at every ergo_data sample of a body this node
     publishes one ErgoRecord on `record_topic` (default
     /arise_ergo/operator/ergo_record) with the angles and the latest RULA, REBA
-    and alert of that body, as orion_bridge merges them into one Orion update.
+    and alert of that body: a score is at most one cycle older than the angles.
 
     The record is published straight on `fiware_domain` (default 50, where
     arise_fiware's DDS Enabler listens) through a second ROS context, so the
@@ -29,8 +30,8 @@ class RecordPublisher(Node):
     several bodies, their records would share the one topic.
     """
 
-    def __init__(self):
-        super().__init__('record_publisher')
+    def __init__(self, **kwargs):
+        super().__init__('record_publisher', **kwargs)
         topic = self.declare_parameter(
             'record_topic', '/arise_ergo/operator/ergo_record').value
         domain = self.declare_parameter('fiware_domain', 50).value
@@ -77,8 +78,8 @@ class RecordPublisher(Node):
             self.destroy_subscription(sub)
         last = body.get("ergo")
         if last is not None:
-            for field, value in orion_lib.out_of_view().items():
-                setattr(last, field, value)
+            for field in VALIDITY_FIELDS + ("in_view",):
+                setattr(last, field, False)
             last.header.stamp = self.get_clock().now().to_msg()
             self._on_ergo(body, last)
 

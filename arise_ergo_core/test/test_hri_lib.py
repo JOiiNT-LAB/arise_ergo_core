@@ -5,7 +5,6 @@ def test_names_follow_ros4hri_conventions():
     assert hri_lib.body_topic("a1b2c", hri_lib.ERGO_DATA) == "/humans/bodies/a1b2c/ergo_data"
     assert hri_lib.body_frame("a1b2c") == "body_a1b2c"
     assert hri_lib.link_frame("l_elbow", "a1b2c") == "l_elbow_a1b2c"
-    assert hri_lib.entity_id("default") == "urn:ngsi-ld:ErgoData:default"
 
 
 def test_tracked_bodies_reports_new_ids_once():
