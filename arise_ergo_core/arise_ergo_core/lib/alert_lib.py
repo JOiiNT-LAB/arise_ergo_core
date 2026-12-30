@@ -50,6 +50,8 @@ ROBOT_NOTICES = {
 
 
 LOST_NOTICE = "Person out of view after a bad posture: robot kept slow."
+NOT_STOPPED_NOTICE = "Posture critical, but the robot has NOT stopped: keep clear of it."
+NOT_SLOWED_NOTICE = "The robot has NOT slowed down: keep clear of it."
 BLIND_NOTICE = "No data from the camera: robot kept slow."
 
 
