@@ -19,4 +19,6 @@ jobs:
         run: python3 -m pip install pytest numpy
 
       - name: Run pytest
-        run: python3 -m pytest arise_ergo_core/test/ -v
+        # Not `python3 -m pytest`: it puts the repo root on sys.path, where the arise_ergo_msgs
+        # sources pass for the built package and the tests that need it are not skipped.
+        run: pytest arise_ergo_core/test/ -v
