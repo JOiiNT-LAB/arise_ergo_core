@@ -93,3 +93,12 @@ def test_body_lost_while_ok_or_before_any_alert_does_not_slow_the_robot():
 ])
 def test_a_score_not_valid_never_lowers_the_level(level, valid, last, expected):
     assert alert_lib.next_level(level, valid, last) == expected
+
+
+def test_no_data_from_the_detector_slows_the_robot_even_if_everybody_was_ok():
+    worst = alert_lib.WorstLevel()
+    worst.report('a', alert_lib.LEVEL_OK)
+    worst.blind = True
+    assert worst.current == alert_lib.LEVEL_WARNING
+    worst.blind = False
+    assert worst.current == alert_lib.LEVEL_OK

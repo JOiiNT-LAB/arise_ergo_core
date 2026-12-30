@@ -17,8 +17,8 @@ class ErgoRobotReactionNode(Node):
     on every change it sets the `speed_scale` parameter of `speed_node` (ARISE's
     ik_trajectory_node: `warning_speed_scale` unless OK, 1.0 when OK) and publishes a short
     text for the operator on `notice_topic` (std_msgs/String, shown by ARISE's
-    arise_operator_web). A body lost while not OK keeps the robot slow
-    (alert_lib.WorstLevel). Only standard interfaces, so the robot side needs no ergo messages.
+    arise_operator_web). A body lost while not OK, or no data from
+    the detector, keeps the robot slow (alert_lib.WorstLevel). Only standard interfaces, so the robot side needs no ergo messages.
     """
 
     def __init__(self):
@@ -38,6 +38,7 @@ class ErgoRobotReactionNode(Node):
         self.levels = alert_lib.WorstLevel()
         self.worst = alert_lib.LEVEL_OK
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
+        self.create_timer(0.5, self._on_timer)
 
     def _add_body(self, body_id):
         self.subs[body_id] = self.create_subscription(
@@ -56,6 +57,10 @@ class ErgoRobotReactionNode(Node):
             self.levels.report(body_id, msg.level)
             self._update()
 
+    def _on_timer(self):
+        self.levels.blind = self.tracker.silent
+        self._update()
+
     def _update(self):
         current = self.levels.current
         stop, notice = alert_lib.robot_reaction(self.worst, current)
@@ -63,8 +68,11 @@ class ErgoRobotReactionNode(Node):
         if stop:
             self._stop_robot()
         if notice is not None:
-            if self.levels.lost_unsafe and current == alert_lib.LEVEL_WARNING:
-                notice = alert_lib.LOST_NOTICE
+            if current == alert_lib.LEVEL_WARNING:
+                if self.levels.blind:
+                    notice = alert_lib.BLIND_NOTICE
+                elif self.levels.lost_unsafe:
+                    notice = alert_lib.LOST_NOTICE
             self._set_speed(alert_lib.robot_speed_scale(
                 current, self.get_parameter('warning_speed_scale').value))
             self.notice_pub.publish(String(data=notice))

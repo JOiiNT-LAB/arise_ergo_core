@@ -50,6 +50,7 @@ ROBOT_NOTICES = {
 
 
 LOST_NOTICE = "Person out of view after a bad posture: robot kept slow."
+BLIND_NOTICE = "No data from the camera: robot kept slow."
 
 
 class WorstLevel:
@@ -58,6 +59,7 @@ class WorstLevel:
     A body lost while not OK counts as WARNING until a newly seen body reports its
     level: losing sight of someone does not mean their posture improved. WARNING and
     not CRITICAL, so that the robot stops again if they come back still CRITICAL.
+    `blind` (nothing comes from the detector) counts as WARNING too, whoever was in view.
     """
 
     # shortcut: if the person has really left, the robot stays slow until someone else is
@@ -66,6 +68,7 @@ class WorstLevel:
     def __init__(self):
         self.levels = {}
         self.lost_unsafe = False
+        self.blind = False
 
     def report(self, body_id, level):
         if body_id not in self.levels:  # detectors give a returning person a new id
@@ -78,7 +81,8 @@ class WorstLevel:
 
     @property
     def current(self):
-        return max([LEVEL_WARNING if self.lost_unsafe else LEVEL_OK, *self.levels.values()])
+        return max([LEVEL_WARNING if self.lost_unsafe or self.blind else LEVEL_OK,
+                    *self.levels.values()])
 
 
 def robot_reaction(previous, current):
