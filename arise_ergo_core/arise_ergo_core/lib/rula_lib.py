@@ -1,5 +1,4 @@
 import numpy as np
-from math import sin, cos, radians
 
 from arise_ergo_core.lib.posture_lib import VALIDITY_FIELDS
 
@@ -101,11 +100,6 @@ def compute_score(ergo_msg, muscle_use=0):
 
     shoulder_left_raise  = compute_step1_shoulder_raised(ergo_msg.left_shoulder_angle)
     shoulder_right_raise = compute_step1_shoulder_raised(ergo_msg.right_shoulder_angle)
-    # #######################################################
-    # DANIEL: the shoulder_raised variable isn't used
-    shouder_raised = min(shoulder_left_raise + shoulder_right_raise, 1)
-    # #######################################################
-
     left_upper_arm_score    = step1a_left + left_abducted + shoulder_left_raise
     right_upper_arm_score   = step1a_right + right_abducted + shoulder_right_raise
     # int upperArmScore = Math.Max(step1aLeft, step1aRight) + abducted + shoulderRaised;
@@ -120,9 +114,6 @@ def compute_score(ergo_msg, muscle_use=0):
 
     across_malus_left     = compute_step2across(90 - ergo_msg.left_arm_midline_angle)
     across_malus_right    = compute_step2across(90 - ergo_msg.right_arm_midline_angle)
-
-    # NOT USED
-    across_or_outside     = min(out_malus_left + out_malus_right + across_malus_left + across_malus_right, 1)
 
     left_lower_arm_score  = step2a_left + min(out_malus_left + across_malus_left, 1)
     right_lower_arm_score = step2a_right + min(out_malus_right + across_malus_right, 1)
@@ -149,8 +140,6 @@ def compute_score(ergo_msg, muscle_use=0):
 
     # Step 9
     # Neck/Trunk/Leg score
-    sign_neck       = -1 if ergo_msg.neck_frontal_angle >= 90 else 1
-    # step9a          = compute_step9a(sign_neck * (ergo_msg.neck_angle))
     step9a          = compute_step9a(ergo_msg.neck_angle)
 
     

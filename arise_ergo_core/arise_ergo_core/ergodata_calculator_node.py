@@ -14,7 +14,6 @@ from hri_msgs.msg import Skeleton2D
 from sensor_msgs.msg import CameraInfo, Image
 from std_srvs.srv import Trigger
 from arise_ergo_core.body_tracker import BodyTracker
-from geometry_msgs.msg import TransformStamped, Vector3, Transform
 from tf2_ros import Buffer, TransformListener, TransformException
 
 # A measured posture older than this is not used: the angles fall back to
@@ -37,22 +36,8 @@ DEPTH_ENCODINGS = {
 def stamp_to_sec(stamp):
     return stamp.sec + stamp.nanosec * 1e-9
 
-def tf_diff(tf1, tf2):
-    """
-    Subtracts the positions (translations) of two Transform objects
-    and returns a Vector3 object containing the difference.
-    """
-    result = Vector3()
-    result.x = tf2.translation.x - tf1.translation.x
-    result.y = tf2.translation.y - tf1.translation.y
-    result.z = tf2.translation.z - tf1.translation.z
-
-    return result
-
 def tf_position_to_numpy(tf):
-    translation = np.array([tf.translation.x, tf.translation.y, tf.translation.z])
-    rotation = np.array([tf.rotation.x, tf.rotation.y, tf.rotation.z, tf.rotation.w])
-    return translation
+    return np.array([tf.translation.x, tf.translation.y, tf.translation.z])
 
 def tf_z_axis(tf):
     """z axis of the child frame of a Transform, expressed in its parent frame."""
@@ -414,8 +399,6 @@ class ErgoDataCalculator(Node):
         msg.left_shoulder_angle = erg.angle(vNeckShoulderRight, vPelvisSpineChest)
         msg.right_shoulder_angle = erg.angle(vNeckShoulderLeft, vPelvisSpineChest)
 
-        # print("left_shoulder_angle: " + str(msg.left_shoulder_angle))
-
         # Lower arm position
         msg.left_elbow_angle = erg.angle(vShoulderLeftElbowLeft, vElbowLeftWristLeft)
         msg.right_elbow_angle = erg.angle(vShoulderRightElbowRight, vElbowRightWristRight)
@@ -464,7 +447,6 @@ class ErgoDataCalculator(Node):
             msg.neck_bending_angle = erg.angle(vNeckHead, nSagittal)
 
         # Trunk position
-        # nFloor = np.array([0, 1, 0])
         nFloor = np.array([0, 0, 1])
         msg.trunk_angle = erg.angle(vPelvisSpineChest, nFloor)
         msg.trunk_bending_angle = erg.angle(vShoulderRightShoulderLeft, nFloor)

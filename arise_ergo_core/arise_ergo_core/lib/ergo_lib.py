@@ -11,18 +11,6 @@ def project_vector_on_plane(v, n_plane):
     v = np.array(v)
     return v - np.dot(v, n_plane) / np.dot(n_plane, n_plane) * n_plane
 
-# def angle(v, u):
-#     """
-#     Computes the angle in degrees between two vectors v and u.
-#     :param v: First vector (numpy array)
-#     :param u: Second vector (numpy array)
-#     :return: Angle in degrees between v and u
-#     """
-#     v = np.array(v)
-#     u = np.array(u)
-#     return np.arccos(np.dot(v, u) / (np.linalg.norm(v) * np.linalg.norm(u))) * 180 / np.pi
-
-
 # Below this length (metres) a vector is treated as zero: the angle is undefined.
 ZERO_NORM = 1e-9
 
