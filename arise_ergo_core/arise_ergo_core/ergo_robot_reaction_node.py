@@ -17,7 +17,8 @@ class ErgoRobotReactionNode(Node):
     on every change it sets the `speed_scale` parameter of `speed_node` (ARISE's
     ik_trajectory_node: `warning_speed_scale` unless OK, 1.0 when OK) and publishes a short
     text for the operator on `notice_topic` (std_msgs/String, shown by ARISE's
-    arise_operator_web). Only standard interfaces, so the robot side needs no ergo messages.
+    arise_operator_web). A body lost while not OK keeps the robot slow
+    (alert_lib.WorstLevel). Only standard interfaces, so the robot side needs no ergo messages.
     """
 
     def __init__(self):
@@ -34,7 +35,7 @@ class ErgoRobotReactionNode(Node):
         self.notice_pub = self.create_publisher(
             String, self.get_parameter('notice_topic').value, 10)
         self.subs = {}
-        self.levels = {}
+        self.levels = alert_lib.WorstLevel()
         self.worst = alert_lib.LEVEL_OK
         self.tracker = BodyTracker(self, self._add_body, self._remove_body)
 
@@ -47,21 +48,23 @@ class ErgoRobotReactionNode(Node):
         sub = self.subs.pop(body_id, None)
         if sub is not None:
             self.destroy_subscription(sub)
-        self.levels.pop(body_id, None)
+        self.levels.remove(body_id)
         self._update()
 
     def _on_alert(self, body_id, msg):
         if body_id in self.subs:
-            self.levels[body_id] = msg.level
+            self.levels.report(body_id, msg.level)
             self._update()
 
     def _update(self):
-        current = max(self.levels.values(), default=alert_lib.LEVEL_OK)
+        current = self.levels.current
         stop, notice = alert_lib.robot_reaction(self.worst, current)
         self.worst = current
         if stop:
             self._stop_robot()
         if notice is not None:
+            if self.levels.lost_unsafe and current == alert_lib.LEVEL_WARNING:
+                notice = alert_lib.LOST_NOTICE
             self._set_speed(alert_lib.robot_speed_scale(
                 current, self.get_parameter('warning_speed_scale').value))
             self.notice_pub.publish(String(data=notice))

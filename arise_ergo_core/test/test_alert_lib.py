@@ -58,3 +58,26 @@ def test_robot_speed_scale_is_full_only_when_ok():
     assert alert_lib.robot_speed_scale(alert_lib.LEVEL_OK, 0.5) == 1.0
     assert alert_lib.robot_speed_scale(alert_lib.LEVEL_WARNING, 0.5) == 0.5
     assert alert_lib.robot_speed_scale(alert_lib.LEVEL_CRITICAL, 0.5) == 0.5
+
+
+def test_body_lost_while_critical_keeps_the_robot_slow_until_someone_is_seen_again():
+    worst = alert_lib.WorstLevel()
+    worst.report('a', alert_lib.LEVEL_CRITICAL)
+    worst.report('b', alert_lib.LEVEL_OK)
+    worst.remove('a')
+    assert worst.current == alert_lib.LEVEL_WARNING
+    worst.report('b', alert_lib.LEVEL_WARNING)
+    worst.report('b', alert_lib.LEVEL_OK)  # b was already in view: says nothing about a
+    assert worst.current == alert_lib.LEVEL_WARNING
+    worst.report('a2', alert_lib.LEVEL_CRITICAL)
+    assert worst.current == alert_lib.LEVEL_CRITICAL  # stops again
+    worst.report('a2', alert_lib.LEVEL_OK)
+    assert worst.current == alert_lib.LEVEL_OK
+
+
+def test_body_lost_while_ok_or_before_any_alert_does_not_slow_the_robot():
+    worst = alert_lib.WorstLevel()
+    worst.report('a', alert_lib.LEVEL_OK)
+    worst.remove('a')
+    worst.remove('never_reported')
+    assert worst.current == alert_lib.LEVEL_OK
