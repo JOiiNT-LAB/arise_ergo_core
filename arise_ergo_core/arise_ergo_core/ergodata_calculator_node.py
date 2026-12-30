@@ -23,6 +23,9 @@ from tf2_ros import Buffer, TransformListener, TransformException
 POSTURE_TIMEOUT = rclpy.duration.Duration(seconds=pl.MEASURE_HOLD)
 # Depth images kept to pair each skeleton with the depth taken at its time.
 DEPTH_QUEUE_SIZE = 10
+# A depth image further than this (s) from the skeleton is not of that moment: the depth
+# stream has stopped or lags, and the posture is not measured.
+MAX_DEPTH_AGE = 0.2
 # Supported depth encodings: pixel type and scale to metres.
 DEPTH_ENCODINGS = {
     "16UC1": (np.uint16, 0.001),
@@ -169,11 +172,13 @@ class ErgoDataCalculator(Node):
         self.depth_k = list(msg.k)
 
     def depth_at_time(self, stamp):
-        """(depth image as an array, scale to metres) closest in time to `stamp`."""
+        """(depth image as an array, scale to metres) closest in time to `stamp`, or None."""
         if not self.depth_images:
             return None
         t = stamp_to_sec(stamp)
         msg = min(self.depth_images, key=lambda m: abs(stamp_to_sec(m.header.stamp) - t))
+        if abs(stamp_to_sec(msg.header.stamp) - t) > MAX_DEPTH_AGE:
+            return None
         if msg.encoding not in DEPTH_ENCODINGS:
             self.get_logger().warning(
                 f"Unsupported depth encoding {msg.encoding}",
@@ -192,7 +197,7 @@ class ErgoDataCalculator(Node):
         if body is None or depth is None or self.depth_k is None:
             if body is not None:
                 self.get_logger().warning(
-                    "No depth image or depth camera info: trunk and neck not measured",
+                    "No depth image of this moment, or no depth camera info: trunk and neck not measured",
                     throttle_duration_sec=10.0)
             return
         points = pl.skeleton_points(
