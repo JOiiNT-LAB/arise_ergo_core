@@ -13,7 +13,7 @@ LEVEL_DESCRIPTIONS = {
 # CRITICAL at 6, not RULA's 7 ("investigate and change immediately"): the wrist is
 # not measured (wrist angle 0, twist 1), nor shoulder raise or external load, so the
 # arm part of RULA rarely gets high enough for a 7. Pending review by an
-# ergonomist (docs/PIANO-v2.md).
+# ergonomist.
 WARNING_THRESHOLD = 5
 CRITICAL_THRESHOLD = 6
 
