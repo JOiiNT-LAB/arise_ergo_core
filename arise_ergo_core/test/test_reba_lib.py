@@ -55,3 +55,8 @@ def test_compute_score_returns_a_reba_score_message():
     pytest.importorskip("arise_ergo_msgs", reason="requires the built arise_ergo_msgs ROS interfaces")
     score = rb.compute_score(_neutral_ergo_data())
     assert 1 <= score.full <= 15
+
+
+def test_table_a_legs_1_as_in_the_published_worksheet():
+    # The only legs score used today. Rows: neck 1-3; columns: trunk 1-5.
+    assert rb.TABLE_A[:, :, 0].tolist() == [[1, 2, 2, 3, 4], [1, 3, 4, 5, 6], [3, 4, 5, 6, 7]]
